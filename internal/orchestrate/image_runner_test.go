@@ -398,6 +398,7 @@ func TestImageRunner_Stop_NoFile(t *testing.T) {
 	svc := makeImageSvc()
 	svc.ProjectName = "stop-nofile-" + t.Name()
 	t.Cleanup(func() { os.RemoveAll(naming.TempDir(svc.ProjectName)) })
+	stubOrphanHooks(t, map[string]string{}, nil)
 
 	called := false
 	mock := &mocks.MockDockerRunner{
