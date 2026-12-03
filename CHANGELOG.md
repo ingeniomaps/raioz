@@ -4,6 +4,13 @@ All notable changes to this project are documented here.
 
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.16.3](https://github.com/ingeniomaps/raioz/compare/v0.16.2...v0.16.3) (2026-12-03)
+
+
+### Bug Fixes
+
+* **orchestrate:** recreate deps with lost compose ([6d4eb73](https://github.com/ingeniomaps/raioz/commit/6d4eb73017c4ec84c32e4da4c3e9b1dd53ee4322))
+
 ## [0.16.2](https://github.com/ingeniomaps/raioz/compare/v0.16.1...v0.16.2) (2026-10-04)
 
 
