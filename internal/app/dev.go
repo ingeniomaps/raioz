@@ -344,7 +344,9 @@ var startHostServiceFn = func(
 //
 // Lives here because this file already imports the orchestrator; a package
 // var so tests can observe the call without docker.
-var recreateTargetFn = func(
+var recreateTargetFn = recreateTarget
+
+func recreateTarget(
 	ctx context.Context, runner interfaces.DockerRunner,
 	build func() (interfaces.ServiceContext, bool),
 ) error {
@@ -355,6 +357,11 @@ var recreateTargetFn = func(
 	dispatcher := orchestrate.NewDispatcher(runner)
 	if err := dispatcher.Stop(ctx, svcCtx); err != nil {
 		return fmt.Errorf("stop: %w", err)
+	}
+	// Start reuses a running container by name, so one that survived the
+	// stop would be reported as recreated while still running the old config.
+	if state, _ := runner.GetContainerStatusByName(ctx, svcCtx.ContainerName); state == "running" {
+		return fmt.Errorf("stop: %s is still running; nothing was recreated", svcCtx.ContainerName)
 	}
 	if fresh, ok := build(); ok {
 		svcCtx = fresh

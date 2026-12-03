@@ -1,6 +1,8 @@
 package orchestrate
 
 import (
+	"context"
+	"errors"
 	"os"
 	"testing"
 )
@@ -17,6 +19,12 @@ func TestMain(m *testing.M) {
 	}
 	if err := os.Setenv("RAIOZ_HOME", dir); err != nil {
 		panic("set RAIOZ_HOME: " + err.Error())
+	}
+	// The missing-compose fallback of ImageRunner.Stop would inspect and
+	// remove real containers; tests that need it stub these per test.
+	containerLabelFn = func(context.Context, string, string) (string, error) { return "", nil }
+	removeContainerFn = func(context.Context, string) error {
+		return errors.New("removing containers is disabled in tests; stub removeContainerFn")
 	}
 	code := m.Run()
 	_ = os.RemoveAll(dir)

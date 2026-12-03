@@ -112,7 +112,9 @@ func composeInterpolationEnv(svc interfaces.ServiceContext) map[string]string {
 func (r *ImageRunner) Stop(ctx context.Context, svc interfaces.ServiceContext) error {
 	composeSpec := r.existingComposeSpec(svc)
 	if composeSpec == "" {
-		return nil // Nothing on disk, nothing to stop
+		// The generated compose lives under /tmp and can vanish while the
+		// container keeps running: fall back to the container itself.
+		return removeOrphanedDep(ctx, svc)
 	}
 	scopedCtx := docker.WithComposeProjectName(
 		ctx, DepComposeProjectNameFor(svc.ProjectName, svc.Name, svc.SharedDep),
