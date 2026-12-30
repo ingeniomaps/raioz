@@ -117,6 +117,7 @@ func (uc *DownUseCase) downOrchestrated(ctx context.Context, opts DownOptions) (
 		// when a previous down corrupted it) — prefer removing the file
 		// outright to writing garbage (`project:""`, zero time) back.
 		localState.HostPIDs = make(map[string]int)
+		localState.HostConfigs = nil
 		if localState.Project == "" {
 			_ = state.RemoveLocalState(projectDir)
 		} else {
@@ -165,6 +166,7 @@ func (uc *DownUseCase) downOrchestrated(ctx context.Context, opts DownOptions) (
 	// with an empty Project — prefer removing it over writing garbage.
 	if localState != nil {
 		localState.HostPIDs = make(map[string]int)
+		localState.HostConfigs = nil
 		if localState.Project == "" {
 			_ = state.RemoveLocalState(projectDir)
 		} else {
@@ -252,13 +254,13 @@ func stopAndRemoveContainer(ctx context.Context, name, source string) {
 	}
 	logging.Info("Stopping container", "name", name, "source", source)
 	out, err := exec.CommandContext(ctx, runtime.Binary(), "stop", name).CombinedOutput()
-	if err != nil && !strings.Contains(string(out), "No such container") {
+	if err != nil && !strings.Contains(strings.ToLower(string(out)), "no such container") {
 		logging.Warn("docker stop failed",
 			"name", name, "source", source,
 			"error", err.Error(), "output", strings.TrimSpace(string(out)))
 	}
 	rmOut, rmErr := exec.CommandContext(ctx, runtime.Binary(), "rm", "-f", "-v", name).CombinedOutput()
-	if rmErr != nil && !strings.Contains(string(rmOut), "No such container") {
+	if rmErr != nil && !strings.Contains(strings.ToLower(string(rmOut)), "no such container") {
 		logging.Warn("docker rm failed",
 			"name", name, "source", source,
 			"error", rmErr.Error(), "output", strings.TrimSpace(string(rmOut)))

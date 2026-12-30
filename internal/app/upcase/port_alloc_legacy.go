@@ -99,6 +99,7 @@ func assignLegacyDepPorts(
 		mappings = append(mappings, DepPortMapping{
 			HostPort:      final,
 			ContainerPort: s.container,
+			Pinned:        s.pinned,
 		})
 	}
 	return mappings, nil

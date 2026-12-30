@@ -42,9 +42,9 @@ func (r *ImageRunner) writeInfraOverlay(svc interfaces.ServiceContext) (string, 
 		svc.ContainerName != naming.Container(svc.ProjectName, svc.Name) {
 		labelProject = ""
 	}
-	labels := naming.Labels(
+	labels := withConfigLabel(naming.Labels(
 		naming.WorkspaceName(), labelProject, svc.Name, naming.KindDependency,
-	)
+	), svc)
 
 	service := map[string]any{
 		"networks": []any{svc.NetworkName, "default"},

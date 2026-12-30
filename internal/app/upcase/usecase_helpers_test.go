@@ -163,8 +163,8 @@ func TestBuildEndpointsInfraPortOverride(t *testing.T) {
 	}
 	got := buildEndpoints(context.Background(), nil, deps, detections, nil)
 	ep := got["db"]
-	if ep.Port != 5433 {
-		t.Errorf("Port = %d, want 5433 (config override)", ep.Port)
+	if ep.HostPort != 5433 || ep.Port != 5432 {
+		t.Errorf("HostPort/Port = %d/%d, want 5433/5432", ep.HostPort, ep.Port)
 	}
 }
 

@@ -3,10 +3,10 @@ package docker
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"os"
 	"os/exec"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -26,11 +26,10 @@ func ImageExistsWithContext(ctx context.Context, image string) (bool, error) {
 	defer cancel()
 
 	cmd := exec.CommandContext(timeoutCtx, runtime.Binary(), "image", "inspect", image)
-	err := cmd.Run()
+	_, err := cmd.Output()
 
 	if err != nil {
-		var exitError *exec.ExitError
-		if errors.As(err, &exitError) && exitError.ExitCode() == 1 {
+		if isNotFound(err) {
 			// Image not found
 			return false, nil
 		}
@@ -54,7 +53,7 @@ func PullImageWithContext(ctx context.Context, image string) error {
 		timeoutCtx, cancel := exectimeout.WithTimeoutFromContext(ctx, exectimeout.DockerPullTimeout)
 		defer cancel()
 
-		cmd := exec.CommandContext(timeoutCtx, runtime.Binary(), "pull", image)
+		cmd := exec.CommandContext(timeoutCtx, runtime.Binary(), "pull", runtime.PullRef(image))
 		cmd.Stdout = os.Stdout
 		cmd.Stderr = os.Stderr
 
@@ -157,7 +156,8 @@ func ValidateAllImagesWithContext(ctx context.Context, deps *models.Deps) error 
 var exposedPortCache sync.Map // map[string]exposedPortEntry
 
 type exposedPortEntry struct {
-	port int
+	port int   // lowest
+	all  []int // every TCP port, sorted
 	err  error
 }
 
@@ -169,17 +169,42 @@ type exposedPortEntry struct {
 // Pure inspect — does not pull. Callers that need the image present must
 // call EnsureImage first.
 func GetImageExposedPort(ctx context.Context, image string) (int, error) {
-	if cached, ok := exposedPortCache.Load(image); ok {
-		entry := cached.(exposedPortEntry)
-		return entry.port, entry.err
-	}
-
-	port, err := inspectExposedPort(ctx, image)
-	exposedPortCache.Store(image, exposedPortEntry{port: port, err: err})
-	return port, err
+	entry := exposedPorts(ctx, image)
+	return entry.port, entry.err
 }
 
-func inspectExposedPort(ctx context.Context, image string) (int, error) {
+// PickImageExposedPort is GetImageExposedPort for a caller that already has
+// a port in mind: it answers preferred when the image exposes it, and the
+// lowest one otherwise.
+func PickImageExposedPort(ctx context.Context, image string, preferred int) (int, error) {
+	entry := exposedPorts(ctx, image)
+	if entry.err == nil && slices.Contains(entry.all, preferred) {
+		return preferred, nil
+	}
+	return entry.port, entry.err
+}
+
+func exposedPorts(ctx context.Context, image string) exposedPortEntry {
+	if cached, ok := exposedPortCache.Load(image); ok {
+		return cached.(exposedPortEntry)
+	}
+	entry := exposedPortEntry{}
+	entry.all, entry.err = inspectExposedPorts(ctx, image)
+	if entry.err == nil {
+		entry.port = entry.all[0]
+	}
+	exposedPortCache.Store(image, entry)
+	return entry
+}
+
+// ForgetImageExposedPort drops what is cached for an image raioz has just
+// built: the tag now names another image, or one that did not exist when it
+// was first looked up.
+func ForgetImageExposedPort(image string) {
+	exposedPortCache.Delete(image)
+}
+
+func inspectExposedPorts(ctx context.Context, image string) ([]int, error) {
 	timeoutCtx, cancel := exectimeout.WithTimeoutFromContext(ctx, exectimeout.DockerInspectTimeout)
 	defer cancel()
 
@@ -189,27 +214,27 @@ func inspectExposedPort(ctx context.Context, image string) (int, error) {
 	output, err := cmd.Output()
 	if err != nil {
 		if exectimeout.IsTimeoutError(timeoutCtx, err) {
-			return 0, fmt.Errorf("image inspect timed out after %v", exectimeout.DockerInspectTimeout)
+			return nil, fmt.Errorf("image inspect timed out after %v", exectimeout.DockerInspectTimeout)
 		}
-		return 0, fmt.Errorf("image inspect failed: %w", err)
+		return nil, fmt.Errorf("image inspect failed: %w", err)
 	}
 
-	return parseExposedPorts(strings.TrimSpace(string(output)))
+	return parseAllExposedPorts(strings.TrimSpace(string(output)))
 }
 
-// parseExposedPorts accepts the JSON docker emits for
+// parseAllExposedPorts accepts the JSON docker emits for
 // `.Config.ExposedPorts` (e.g. `{"5432/tcp":{},"5432/udp":{}}`, `{}`, or
-// `null`) and returns the numerically lowest TCP port. Lowest-first keeps
+// `null`) and returns its TCP ports in ascending order. Lowest-first keeps
 // the choice deterministic for images that expose several ports (pgAdmin:
 // 80 + 443 → picks 80).
-func parseExposedPorts(raw string) (int, error) {
+func parseAllExposedPorts(raw string) ([]int, error) {
 	if raw == "" || raw == "null" || raw == "{}" {
-		return 0, fmt.Errorf("no ExposedPorts declared")
+		return nil, fmt.Errorf("no ExposedPorts declared")
 	}
 
 	var ports map[string]struct{}
 	if err := json.Unmarshal([]byte(raw), &ports); err != nil {
-		return 0, fmt.Errorf("unmarshal ExposedPorts: %w", err)
+		return nil, fmt.Errorf("unmarshal ExposedPorts: %w", err)
 	}
 
 	var tcp []int
@@ -230,8 +255,8 @@ func parseExposedPorts(raw string) (int, error) {
 		tcp = append(tcp, p)
 	}
 	if len(tcp) == 0 {
-		return 0, fmt.Errorf("no TCP port in ExposedPorts")
+		return nil, fmt.Errorf("no TCP port in ExposedPorts")
 	}
 	sort.Ints(tcp)
-	return tcp[0], nil
+	return tcp, nil
 }

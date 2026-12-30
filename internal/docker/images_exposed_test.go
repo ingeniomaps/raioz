@@ -74,7 +74,11 @@ func TestParseExposedPorts(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := parseExposedPorts(tt.raw)
+			var got int
+			ports, err := parseAllExposedPorts(tt.raw)
+			if len(ports) > 0 {
+				got = ports[0]
+			}
 			if tt.wantErr != "" {
 				if err == nil {
 					t.Fatalf("expected error containing %q, got nil (port=%d)", tt.wantErr, got)
@@ -123,5 +127,31 @@ func TestGetImageExposedPort_CachesErrors(t *testing.T) {
 	_, err := GetImageExposedPort(context.Background(), "bogus:latest")
 	if !errors.Is(err, sentinel) {
 		t.Errorf("expected cached sentinel error, got %v", err)
+	}
+}
+
+func TestPickImageExposedPort(t *testing.T) {
+	exposedPortCache = sync.Map{}
+	t.Cleanup(func() { exposedPortCache = sync.Map{} })
+	fakeDocker(t, map[string]fakeReply{"image": {stdout: `{"80/tcp":{},"8080/tcp":{}}`}})
+
+	for preferred, want := range map[int]int{8080: 8080, 0: 80, 9999: 80} {
+		if got, err := PickImageExposedPort(context.Background(), "img", preferred); err != nil || got != want {
+			t.Errorf("preferred %d: got %d, %v; want %d", preferred, got, err, want)
+		}
+	}
+}
+
+// An image looked up before its first build caches the failure; the build
+// has to clear it or the port stays unknown for the whole run.
+func TestForgetImageExposedPort(t *testing.T) {
+	exposedPortCache = sync.Map{}
+	t.Cleanup(func() { exposedPortCache = sync.Map{} })
+	SetExposedPortCacheForTest("svc", 0, errors.New("no such image"))
+	fakeDocker(t, map[string]fakeReply{"image": {stdout: `{"3000/tcp":{}}`}})
+
+	ForgetImageExposedPort("svc")
+	if got, err := GetImageExposedPort(context.Background(), "svc"); err != nil || got != 3000 {
+		t.Errorf("got %d, %v; want 3000", got, err)
 	}
 }

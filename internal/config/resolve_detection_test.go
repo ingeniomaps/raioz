@@ -226,3 +226,20 @@ func TestValidateServiceRuntime_UnknownRejected(t *testing.T) {
 		t.Error("expected error for unknown runtime")
 	}
 }
+
+// The image's port is not the host process's: PORT=80 would not even bind.
+func TestResolveServiceDetection_RuntimeOverrideDropsImagePort(t *testing.T) {
+	dir := t.TempDir()
+	for name, content := range map[string]string{
+		"Dockerfile":   "FROM nginx\nEXPOSE 80\n",
+		"package.json": `{"scripts":{"dev":"vite --port 4100","start":"serve --port 4200"}}`,
+	} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got := ResolveServiceDetection(Service{Source: SourceConfig{Path: dir, Runtime: "npm"}}, dir)
+	if got.Port != 4100 || got.ExposedPort != 0 {
+		t.Errorf("Port/ExposedPort = %d/%d, want 4100/0", got.Port, got.ExposedPort)
+	}
+}

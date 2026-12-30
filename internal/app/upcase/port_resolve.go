@@ -25,6 +25,13 @@ import (
 // portInUseProbe. Consumed by reuseRunningDepHostPorts in port_alloc_locked.go.
 var publishedHostPortFn = docker.GetPublishedHostPort
 
+// The container operations of vacatePorts are package vars for the same reason.
+var (
+	stopContainerFn  = docker.StopContainerWithContext
+	publishedPortsFn = docker.ListManagedPublishedPorts
+	containerLabelFn = docker.GetContainerLabel
+)
+
 // isOwnContainer reports whether the port occupant is a raioz container that
 // belongs to THIS run and will therefore be reused — not a foreign conflict.
 // Two cases qualify: a leftover container from the same project, or a
@@ -48,8 +55,8 @@ var ownHostServicePIDFn = ownHostServicePID
 
 // ownHostServicePID returns the PID recorded for the service in conflict
 // when that process is the one holding the port, 0 otherwise. The up flow
-// never stops a running host service (see runningHostServices); without
-// this the bind check would report the project's own service as a foreign
+// keeps a running host service that did not change (see keepsRunning);
+// without this the bind check would report the project's own service as a foreign
 // occupant.
 //
 // Where the port owner cannot be read (non-Linux) a live recorded PID is
@@ -144,6 +151,12 @@ func resolvePortBindConflicts(
 				result.RunningHost = make(map[string]int)
 			}
 			result.RunningHost[c.Name] = pid
+			continue
+		}
+
+		// Held by another service of this project that is moving away from
+		// it (see vacatePorts).
+		if heldByMovingService(c, projectDirOf(configPath), result) {
 			continue
 		}
 

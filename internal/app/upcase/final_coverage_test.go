@@ -201,7 +201,7 @@ func TestUpdateHostPIDPersists(t *testing.T) {
 	if err := state.SaveLocalState(dir, ls); err != nil {
 		t.Fatal(err)
 	}
-	updateHostPID(dir, "svc", 4321)
+	updateHostPID(dir, "svc", 4321, "")
 
 	// Reload and verify
 	reloaded, err := state.LoadLocalState(dir)

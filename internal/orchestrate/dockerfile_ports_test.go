@@ -12,7 +12,7 @@ import (
 func TestDeclaredPortArgs(t *testing.T) {
 	stub := func(port int, err error) {
 		prev := imageExposedPort
-		imageExposedPort = func(context.Context, string) (int, error) { return port, err }
+		imageExposedPort = func(context.Context, string, int) (int, error) { return port, err }
 		t.Cleanup(func() { imageExposedPort = prev })
 	}
 	tests := []struct {

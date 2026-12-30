@@ -53,6 +53,22 @@ func WithComposeExtraEnv(ctx context.Context, env map[string]string) context.Con
 	return context.WithValue(ctx, composeExtraEnvKey{}, env)
 }
 
+type composeForceRecreateKey struct{}
+
+// WithComposeForceRecreate makes the next `compose up` recreate its
+// containers even when compose sees no difference in the files. Volumes,
+// anonymous ones included, are carried over.
+func WithComposeForceRecreate(ctx context.Context) context.Context {
+	return context.WithValue(ctx, composeForceRecreateKey{}, true)
+}
+
+func composeForceRecreateArgs(ctx context.Context) []string {
+	if force, _ := ctx.Value(composeForceRecreateKey{}).(bool); force {
+		return []string{"--force-recreate"}
+	}
+	return nil
+}
+
 // composeExtraEnvFromContext returns a flat `KEY=value` slice for appending
 // to cmd.Env. Stable-sorted so order is deterministic (helps tests).
 func composeExtraEnvFromContext(ctx context.Context) []string {

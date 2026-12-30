@@ -57,14 +57,21 @@ func (uc *UseCase) maybeStartProxy(
 	return uc.startProxy(ctx, deps, detections, serviceNames, networkName)
 }
 
-// proxyPortsPreflight refuses the run while nothing is started yet when
-// the proxy this project asks for cannot have its host ports. Found late,
-// the same conflict fails `up` with every service already running.
-func (uc *UseCase) proxyPortsPreflight(ctx context.Context, deps *models.Deps, routerOff bool) error {
+// proxyPreflight refuses the run while nothing is started yet when the
+// proxy this project asks for cannot have its host ports, or its image is
+// not the one a workspace sibling pinned. Found late, the same conflict
+// fails `up` with every service already running.
+func (uc *UseCase) proxyPreflight(ctx context.Context, deps *models.Deps, routerOff bool) error {
 	if !deps.Proxy || uc.deps.ProxyManager == nil || shouldSuppressBundledProxy(routerOff) {
 		return nil
 	}
 	uc.deps.ProxyManager.Configure(proxyConfigFor(deps))
+	if project, image := uc.deps.ProxyManager.ImageConflict(ctx); project != "" {
+		return errors.New(
+			errors.ErrCodeInvalidConfig,
+			i18n.T("error.proxy_image_conflict", deps.ProxyConfig.Image, project, image),
+		).WithSuggestion(i18n.T("error.proxy_image_conflict_suggestion", project))
+	}
 	busy := uc.deps.ProxyManager.BusyHostPorts(ctx)
 	if len(busy) == 0 {
 		return nil

@@ -30,9 +30,9 @@ type Deps struct {
 	// New fields for raioz.yaml (meta-orchestrator mode)
 	Proxy       bool         `json:"proxy,omitempty"`     // Enable Caddy reverse proxy
 	ProxyConfig *ProxyConfig `json:"-"`                   // Detailed proxy config (not serialized)
-	PreHook     string       `json:"preHook,omitempty"`   // Run before raioz up
-	PreUpHook   string       `json:"preUpHook,omitempty"` // Run after infra/sibling-spawn, before services (ADR-024)
-	PostHook    string       `json:"postHook,omitempty"`  // Run after raioz up
+	PreHook     HookCommands `json:"preHook,omitempty"`   // Run before raioz up
+	PreUpHook   HookCommands `json:"preUpHook,omitempty"` // Run after infra/sibling-spawn, before services (ADR-024)
+	PostHook    HookCommands `json:"postHook,omitempty"`  // Run after raioz up
 }
 
 // GetWorkspaceName returns the workspace name for this project.

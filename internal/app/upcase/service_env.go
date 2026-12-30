@@ -50,26 +50,35 @@ func ComputedServiceEnv(
 	projectDir string,
 	name string,
 ) map[string]string {
-	detections := BuildDetectionMap(deps)
+	detections, portAllocs := liveDetections(ctx, deps, projectDir)
 	detection, ok := detections[name]
 	if !ok {
 		return nil
 	}
+	endpoints := buildEndpoints(ctx, lookup, deps, detections, portAllocs)
+	return computedServiceEnv(dm, name, detection, endpoints, deps.Proxy, portAllocs)
+}
+
+// liveDetections repeats, from the config alone, the detection and port
+// allocation `up` ran, keeping the ports running services already hold.
+func liveDetections(
+	ctx context.Context, deps *models.Deps, projectDir string,
+) (DetectionMap, *PortAllocResult) {
+	detections := BuildDetectionMap(deps)
 	inferDepExpose(ctx, deps)
 	portAllocs, err := AllocateHostPortsOwned(deps, detections, runningHostPorts(projectDir))
 	if err != nil {
 		// Discovery still works without the allocation; only PORT and the
 		// published dep ports are lost.
-		logging.WarnWithContext(ctx, "Port allocation failed while recomputing service env",
-			"service", name, "error", err.Error())
+		logging.WarnWithContext(ctx, "Port allocation failed while recomputing the running project",
+			"error", err.Error())
 		portAllocs = nil
 	}
 	if portAllocs != nil {
 		reuseRunningDepHostPorts(ctx, deps, portAllocs)
 	}
 	applyPortAllocs(detections, portAllocs)
-	endpoints := buildEndpoints(ctx, lookup, deps, detections, portAllocs)
-	return computedServiceEnv(dm, name, detection, endpoints, deps.Proxy, portAllocs)
+	return detections, portAllocs
 }
 
 // applyPortAllocs copies the allocator's picks onto the detections, which
@@ -83,16 +92,15 @@ func applyPortAllocs(detections DetectionMap, portAllocs *PortAllocResult) {
 		det.Port = alloc.Port
 		detections[name] = det
 	}
-	// For published deps, write the *first* host mapping into detection.Port
-	// so the proxy/discovery path can reach the dependency from the host.
-	// Container→container traffic still uses the DNS name + container port,
-	// handled by the discovery package.
+	// For published deps, the container side of the first mapping: the proxy
+	// reaches them by container name, where the host port does not exist.
+	// buildEndpoints reads the host side from portAllocs.
 	for name, alloc := range portAllocs.Deps {
 		if len(alloc.Mappings) == 0 {
 			continue
 		}
 		det := detections[name]
-		det.Port = alloc.Mappings[0].HostPort
+		det.Port = alloc.Mappings[0].ContainerPort
 		detections[name] = det
 	}
 }

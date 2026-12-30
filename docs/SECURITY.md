@@ -33,8 +33,8 @@ preUp: make createdb
 post: rm -f .env.*.tmp
 ```
 
-Each command runs via `exec.CommandContext(ctx, "sh", "-c",
-<cmd>)` from `internal/app/upcase/hooks.go`. The host's `/bin/sh`
+Each entry runs whole via `exec.CommandContext(ctx, "sh", "-c",
+<entry>)` from `internal/app/upcase/hooks.go`. The host's `/bin/sh`
 interprets the string — pipes, redirects, variable expansion, and
 quoting are all in play.
 

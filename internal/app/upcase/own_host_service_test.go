@@ -66,7 +66,8 @@ func (d *recordingDispatcher) Start(_ context.Context, svc interfaces.ServiceCon
 	return nil
 }
 
-func (d *recordingDispatcher) GetHostPID(name string) int { return d.adopted[name] }
+func (d *recordingDispatcher) GetHostConfig(string) string { return "" }
+func (d *recordingDispatcher) GetHostPID(name string) int  { return d.adopted[name] }
 
 func (d *recordingDispatcher) AdoptHostPID(name string, pid int) {
 	if d.adopted == nil {

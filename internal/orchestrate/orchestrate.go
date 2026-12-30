@@ -34,6 +34,7 @@ func (d *Dispatcher) Start(ctx context.Context, svc interfaces.ServiceContext) e
 	if err != nil {
 		return fmt.Errorf("service '%s': %w", svc.Name, err)
 	}
+	dropReplacedContainers(ctx, svc)
 	return runner.Start(ctx, svc)
 }
 
@@ -85,6 +86,12 @@ type runner interface {
 // GetHostPID returns the PID of a host service, or 0 if not tracked.
 func (d *Dispatcher) GetHostPID(serviceName string) int {
 	return d.host.GetPID(serviceName)
+}
+
+// GetHostConfig returns the fingerprint of the configuration this dispatcher
+// started a host service with, "" for one it adopted.
+func (d *Dispatcher) GetHostConfig(serviceName string) string {
+	return d.host.config(serviceName)
 }
 
 // AdoptHostPID hands the dispatcher a host service that is already

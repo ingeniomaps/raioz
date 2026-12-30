@@ -41,7 +41,9 @@ var DepComposeProjectNameFor = naming.DepComposeProjectNameFor
 // target container already exists in a running state (typical for shared
 // dependencies when a sibling project in the same workspace already brought
 // it up), Start is a no-op — this is what lets workspace-scoped deps behave
-// like a single shared container instead of colliding on name.
+// like a single shared container instead of colliding on name. One whose
+// configuration changed is handed to compose, which recreates it in place
+// and carries its volumes over (ADR-052).
 //
 // Two modes:
 //
@@ -53,7 +55,9 @@ var DepComposeProjectNameFor = naming.DepComposeProjectNameFor
 //     (adds the workspace network + raioz labels + aliases). Env
 //     interpolation gets the --env-file list from svc.EnvFilePaths.
 func (r *ImageRunner) Start(ctx context.Context, svc interfaces.ServiceContext) error {
-	if state, _ := r.docker.GetContainerStatusByName(ctx, svc.ContainerName); state == "running" {
+	state, _ := r.docker.GetContainerStatusByName(ctx, svc.ContainerName)
+	running := state == "running"
+	if running && !mustReplace(ctx, svc) {
 		logging.InfoWithContext(ctx, "Dependency already running, reusing",
 			"name", svc.Name, "container", svc.ContainerName)
 		updateRunningLimits(ctx, svc.ContainerName, svc.Resources)
@@ -78,6 +82,10 @@ func (r *ImageRunner) Start(ctx context.Context, svc interfaces.ServiceContext) 
 	)
 	scopedCtx = docker.WithComposeEnvFiles(scopedCtx, svc.EnvFilePaths)
 	scopedCtx = docker.WithComposeExtraEnv(scopedCtx, composeInterpolationEnv(svc))
+	if running {
+		// A cap that was taken away leaves no trace compose would notice.
+		scopedCtx = docker.WithComposeForceRecreate(scopedCtx)
+	}
 	return r.docker.UpWithContext(scopedCtx, composeSpec)
 }
 
@@ -190,9 +198,9 @@ func (r *ImageRunner) generateCompose(svc interfaces.ServiceContext) (string, er
 		"image":          imageRef,
 		"container_name": svc.ContainerName,
 		"restart":        "unless-stopped",
-		"labels": naming.Labels(
+		"labels": withConfigLabel(naming.Labels(
 			naming.WorkspaceName(), labelProject, svc.Name, naming.KindDependency,
-		),
+		), svc),
 		"networks": map[string]any{
 			svc.NetworkName: map[string]any{
 				"aliases": []string{svc.Name},

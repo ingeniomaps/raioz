@@ -15,10 +15,12 @@ var _ interfaces.ProxyManager = (*MockProxyManager)(nil)
 // be observed via individual setter calls.
 type MockProxyManager struct {
 	BusyHostPortsFunc          func(ctx context.Context) []int
+	ImageConflictFunc          func(ctx context.Context) (string, string)
 	StartFunc                  func(ctx context.Context, networkName string) error
 	StopFunc                   func(ctx context.Context) error
 	AddRouteFunc               func(ctx context.Context, route interfaces.ProxyRoute) error
 	RemoveRouteFunc            func(ctx context.Context, serviceName string) error
+	RetargetRouteFunc          func(ctx context.Context, network, service, target string, port int) error
 	GetURLFunc                 func(serviceName string) string
 	ReloadFunc                 func(ctx context.Context) error
 	StatusFunc                 func(ctx context.Context) (bool, error)
@@ -55,6 +57,14 @@ func (m *MockProxyManager) BusyHostPorts(ctx context.Context) []int {
 	return nil
 }
 
+// ImageConflict reports no conflict unless ImageConflictFunc says otherwise.
+func (m *MockProxyManager) ImageConflict(ctx context.Context) (project, image string) {
+	if m.ImageConflictFunc != nil {
+		return m.ImageConflictFunc(ctx)
+	}
+	return "", ""
+}
+
 func (m *MockProxyManager) Start(ctx context.Context, networkName string) error {
 	m.StartCalled = true
 	if m.StartFunc != nil {
@@ -81,6 +91,15 @@ func (m *MockProxyManager) AddRoute(ctx context.Context, route interfaces.ProxyR
 func (m *MockProxyManager) RemoveRoute(ctx context.Context, serviceName string) error {
 	if m.RemoveRouteFunc != nil {
 		return m.RemoveRouteFunc(ctx, serviceName)
+	}
+	return nil
+}
+
+func (m *MockProxyManager) RetargetRoute(
+	ctx context.Context, networkName, service, target string, port int,
+) error {
+	if m.RetargetRouteFunc != nil {
+		return m.RetargetRouteFunc(ctx, networkName, service, target, port)
 	}
 	return nil
 }

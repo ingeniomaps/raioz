@@ -265,7 +265,7 @@ func exportVolumeWithDocker(volumeName, archivePath string) error {
 	cmd := exec.Command(runtime.Binary(), "run", "--rm",
 		"-v", volumeName+":/data:ro",
 		"-v", filepath.Dir(archivePath)+":/backup",
-		"alpine",
+		runtime.PullRef("alpine"),
 		"tar", "czf", "/backup/"+filepath.Base(archivePath), "-C", "/data", ".",
 	)
 	if output, err := cmd.CombinedOutput(); err != nil {
@@ -283,7 +283,7 @@ func importVolumeWithDocker(volumeName, archivePath string) error {
 	cmd := exec.Command(runtime.Binary(), "run", "--rm",
 		"-v", volumeName+":/data",
 		"-v", filepath.Dir(archivePath)+":/backup:ro",
-		"alpine",
+		runtime.PullRef("alpine"),
 		"sh", "-c", "rm -rf /data/* /data/.[!.]* && tar xzf /backup/"+filepath.Base(archivePath)+" -C /data",
 	)
 	if output, err := cmd.CombinedOutput(); err != nil {

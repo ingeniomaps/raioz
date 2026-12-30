@@ -385,8 +385,9 @@ type mockProxyManager struct {
 	removedRoutesFor          []string
 }
 
-func (m *mockProxyManager) BusyHostPorts(context.Context) []int                 { return nil }
-func (m *mockProxyManager) Start(ctx context.Context, networkName string) error { return nil }
+func (m *mockProxyManager) ImageConflict(context.Context) (project, image string) { return "", "" }
+func (m *mockProxyManager) BusyHostPorts(context.Context) []int                   { return nil }
+func (m *mockProxyManager) Start(ctx context.Context, networkName string) error   { return nil }
 func (m *mockProxyManager) Stop(ctx context.Context) error {
 	if m.stopFunc != nil {
 		return m.stopFunc(ctx)
@@ -397,6 +398,9 @@ func (m *mockProxyManager) AddRoute(ctx context.Context, route interfaces.ProxyR
 	return nil
 }
 func (m *mockProxyManager) RemoveRoute(ctx context.Context, serviceName string) error {
+	return nil
+}
+func (m *mockProxyManager) RetargetRoute(context.Context, string, string, string, int) error {
 	return nil
 }
 func (m *mockProxyManager) GetURL(serviceName string) string { return "" }

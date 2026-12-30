@@ -56,6 +56,11 @@ type Manager struct {
 	publish bool
 	// resources caps the container's memory and CPU; nil = no cap.
 	resources *models.Resources
+	// image is the declared `proxy.image`; empty = none declared.
+	image string
+	// keptIP is the address of the shared proxy being replaced; it wins over
+	// containerIP so siblings keep reaching it. Empty = not replacing one.
+	keptIP string
 }
 
 // isWorkspaceShared reports whether the proxy is in shared (workspace-scoped)
@@ -126,26 +131,37 @@ func (m *Manager) Start(ctx context.Context, networkName string) error {
 		}
 	}
 
-	// Check if already running. A running proxy normally needs only a cheap
-	// Caddyfile reload — but the cert is bind-mounted read-only at create time
-	// (ADR-003), so a reload can't swap it. When the cert that must be served
-	// changed (e.g. a sibling on a new proxy.domain minted a broader cert under
-	// a different per-domain dir), recreate the container so the new /certs
-	// mount takes effect. Otherwise reload.
+	// A running proxy normally needs only a cheap Caddyfile reload. The image
+	// and the read-only cert mount (ADR-003) are fixed at create time, so a
+	// change in either one takes a new container.
+	image := m.wantedImage()
 	running, _ := m.isRunning(ctx, containerName)
 	if running {
-		if m.tlsMode == "mkcert" && m.certsDir != "" &&
-			!m.mountedCertCovers(ctx, containerName, wantSANs) {
-			logging.InfoWithContext(ctx, "Proxy cert outdated; recreating",
-				"container", containerName)
-			if err := m.forceRemoveContainer(ctx, containerName); err != nil {
-				return err
+		certOutdated := m.tlsMode == "mkcert" && m.certsDir != "" &&
+			!m.mountedCertCovers(ctx, containerName, wantSANs)
+		if !certOutdated && !m.runsOtherImage(ctx, containerName, image) {
+			err := m.syncNetworkAliases(ctx, containerName)
+			if err == nil {
+				logging.InfoWithContext(ctx, "Proxy already running", "container", containerName)
+				m.updateResourceLimits(ctx, containerName)
+				return m.Reload(ctx)
 			}
-			// fall through to the create path below
-		} else {
-			logging.InfoWithContext(ctx, "Proxy already running", "container", containerName)
-			m.updateResourceLimits(ctx, containerName)
-			return m.Reload(ctx)
+			logging.WarnWithContext(ctx, "Proxy lost its network", "error", err.Error())
+		}
+		logging.InfoWithContext(ctx, "Recreating proxy",
+			"container", containerName, "image", image, "certOutdated", certOutdated)
+		if err := m.fetchImage(ctx, image); err != nil {
+			return err
+		}
+		m.keepSharedSettings(ctx, containerName)
+		if err := m.forceRemoveContainer(ctx, containerName); err != nil {
+			return err
+		}
+	}
+
+	if !running {
+		if err := m.fetchImage(ctx, image); err != nil {
+			return err
 		}
 	}
 
@@ -252,21 +268,11 @@ func (m *Manager) Start(ctx context.Context, networkName string) error {
 		args = append(args, "-v", m.certsDir+":/certs:ro")
 	}
 
-	// Add network aliases for all routes so containers can resolve *.localhost.
-	// Each alias in route.Aliases needs its own --network-alias so
-	// container→container DNS works for every hostname, not just the
-	// primary. Snapshot so the lock isn't held during docker run below.
-	for _, route := range m.snapshotRoutes() {
-		args = append(args, "--network-alias", route.Hostname+"."+m.domain)
-		for _, alias := range route.Aliases {
-			if alias == "" {
-				continue
-			}
-			args = append(args, "--network-alias", alias+"."+m.domain)
-		}
+	for _, alias := range m.networkAliases() {
+		args = append(args, "--network-alias", alias)
 	}
 
-	args = append(args, "caddy:latest")
+	args = append(args, image)
 
 	logging.InfoWithContext(ctx, "Starting proxy", "container", containerName, "network", networkName)
 

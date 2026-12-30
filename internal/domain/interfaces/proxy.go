@@ -39,6 +39,7 @@ type ProxyConfig struct {
 	Workspace     string  // non-empty → workspace-shared mode
 	NetworkSubnet string  // CIDR; empty → Docker auto-assigns
 	ContainerIP   string  // empty + NetworkSubnet → derive <base>.1.1
+	Image         string  // empty → a sibling's, else models.DefaultProxyImage
 	Publish       *bool   // nil → default (true); *false → no host binding
 	// Resources caps the proxy container's memory and CPU; nil → no cap.
 	Resources  *models.Resources
@@ -58,6 +59,10 @@ type ProxyManager interface {
 	// else holds. Empty when the proxy does not publish or already runs.
 	// Call after Configure.
 	BusyHostPorts(ctx context.Context) []int
+	// ImageConflict returns the workspace sibling, and its image, that the
+	// running proxy cannot satisfy together with this project's. Empty when
+	// there is none. Call after Configure.
+	ImageConflict(ctx context.Context) (project, image string)
 	// Start starts the proxy container on the given network.
 	Start(ctx context.Context, networkName string) error
 	// Stop stops the proxy container.
@@ -66,6 +71,10 @@ type ProxyManager interface {
 	AddRoute(ctx context.Context, route ProxyRoute) error
 	// RemoveRoute removes a route for a service.
 	RemoveRoute(ctx context.Context, serviceName string) error
+	// RetargetRoute points a route already being served at a new upstream
+	// and reloads, leaving every other route as `up` wrote it. A no-op when
+	// the service has no route or nothing changed. Call after Configure.
+	RetargetRoute(ctx context.Context, networkName, service, target string, port int) error
 	// GetURL returns the HTTPS URL for a service (e.g., "https://api.localhost").
 	GetURL(serviceName string) string
 	// Reload regenerates the proxy config and applies it without downtime.

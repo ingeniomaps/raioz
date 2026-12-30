@@ -125,7 +125,7 @@ func stopSelectiveService(
 	}
 
 	if localState != nil {
-		delete(localState.HostPIDs, name)
+		localState.DropHostPID(name)
 	}
 
 	// Sweep any container with the matching service label — covers Docker

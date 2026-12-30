@@ -70,6 +70,9 @@ func reuseRunningDepHostPorts(ctx context.Context, deps *models.Deps, result *Po
 
 		changed := false
 		for i, m := range alloc.Mappings {
+			if m.Pinned {
+				continue // `ports: ["8080:80"]`, the older way to pin one
+			}
 			live, err := publishedHostPortFn(ctx, container, m.ContainerPort)
 			if err != nil || live <= 0 || live == m.HostPort {
 				continue

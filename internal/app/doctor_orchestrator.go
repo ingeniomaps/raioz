@@ -4,25 +4,28 @@ import (
 	"context"
 	"os/exec"
 
+	"raioz/internal/config"
+	"raioz/internal/domain/models"
 	"raioz/internal/i18n"
 	"raioz/internal/runtime"
 )
 
-// checkCaddy verifies that the Caddy Docker image is available.
-func (uc *DoctorUseCase) checkCaddy(_ context.Context) DoctorCheck {
-	cmd := exec.Command(runtime.Binary(), "image", "inspect", "caddy:latest")
-	if err := cmd.Run(); err != nil {
-		return DoctorCheck{
-			Name:    "Caddy",
-			Status:  "warning",
-			Message: "caddy:latest image not found (will be pulled on first raioz up with proxy)",
-		}
+// checkCaddy verifies that the image the proxy will run is available.
+func (uc *DoctorUseCase) checkCaddy(ctx context.Context) DoctorCheck {
+	image := proxyImageHere()
+	if err := exec.CommandContext(ctx, runtime.Binary(), "image", "inspect", image).Run(); err != nil {
+		return DoctorCheck{Name: "Caddy", Status: "warning", Message: i18n.T("doctor.caddy_missing", image)}
 	}
-	return DoctorCheck{
-		Name:    "Caddy",
-		Status:  "ok",
-		Message: i18n.T("doctor.caddy_available"),
+	return DoctorCheck{Name: "Caddy", Status: "ok", Message: i18n.T("doctor.caddy_available", image)}
+}
+
+// proxyImageHere is the `proxy.image` of the project in the current folder,
+// or the default: doctor also runs outside any project.
+func proxyImageHere() string {
+	if cfg, err := config.LoadYAML("raioz.yaml"); err == nil && cfg.Proxy != nil && cfg.Proxy.Image != "" {
+		return cfg.Proxy.Image
 	}
+	return models.DefaultProxyImage
 }
 
 // checkMkcert verifies that mkcert is installed for local HTTPS.

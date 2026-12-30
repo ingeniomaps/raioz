@@ -17,6 +17,10 @@ type LocalState struct {
 	HostPIDs     map[string]int         `json:"hostPIDs,omitempty"`
 	NetworkName  string                 `json:"networkName,omitempty"`
 
+	// HostConfigs holds the fingerprint of the configuration each host
+	// service was started with (ADR-052). A container carries its own.
+	HostConfigs map[string]string `json:"hostConfigs,omitempty"`
+
 	// DeferredToSibling lists the dep names whose dispatch was skipped
 	// at `up` time because a sibling raioz project was already serving
 	// them (ADR-008 mode B). `down` consults this list so it doesn't
@@ -39,6 +43,24 @@ type LocalState struct {
 	// requiring the user to be in the project directory. Added in
 	// ADR-011 Phase 2.
 	ProjectRoot string `json:"projectRoot,omitempty"`
+}
+
+// SetHostPID records a process raioz started and what it was started with.
+func (s *LocalState) SetHostPID(name string, pid int, config string) {
+	if s.HostPIDs == nil {
+		s.HostPIDs = make(map[string]int)
+	}
+	if s.HostConfigs == nil {
+		s.HostConfigs = make(map[string]string)
+	}
+	s.HostPIDs[name] = pid
+	s.HostConfigs[name] = config
+}
+
+// DropHostPID forgets a process that is no longer running.
+func (s *LocalState) DropHostPID(name string) {
+	delete(s.HostPIDs, name)
+	delete(s.HostConfigs, name)
 }
 
 // DevOverride records that a dependency has been promoted to local development.

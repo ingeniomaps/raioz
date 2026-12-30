@@ -32,6 +32,8 @@ func (m *Manager) Configure(cfg interfaces.ProxyConfig) {
 		m.publish = *cfg.Publish
 	}
 	m.resources = cfg.Resources
+	m.image = cfg.Image
+	m.keptIP = ""
 }
 
 // caddyTLSValue maps the vendor-neutral TLSMode enum onto the Caddy
@@ -64,6 +66,9 @@ func (m *Manager) IsPublished() bool {
 // An invalid user IP is rejected with a descriptive error so the problem
 // surfaces before docker run.
 func (m *Manager) resolveContainerIP() (string, error) {
+	if m.keptIP != "" {
+		return m.keptIP, nil
+	}
 	if m.containerIP != "" {
 		if err := ValidateProxyIP(m.containerIP, m.networkSubnet); err != nil {
 			return "", err

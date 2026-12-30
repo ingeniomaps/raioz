@@ -8,9 +8,10 @@ import (
 	"raioz/internal/domain/interfaces"
 )
 
-// imageExposedPort reads the port an image declares with EXPOSE. Package
+// imageExposedPort reads the port an image declares with EXPOSE, given the
+// one its Dockerfile names (0 when it names none). Package
 // var so tests answer without a daemon.
-var imageExposedPort = docker.GetImageExposedPort
+var imageExposedPort = docker.PickImageExposedPort
 
 // declaredPortArgs publishes a Dockerfile service's `port:` on the host.
 // The service said "I am on this port": without the mapping the container
@@ -23,7 +24,9 @@ func declaredPortArgs(ctx context.Context, svc interfaces.ServiceContext, image 
 		return nil
 	}
 	containerPort := svc.HostPort
-	if exposed, err := imageExposedPort(ctx, image); err == nil && exposed > 0 {
+	// The port written in the Dockerfile wins over a lower one inherited
+	// from the base image.
+	if exposed, err := imageExposedPort(ctx, image, svc.Detection.ExposedPort); err == nil && exposed > 0 {
 		containerPort = exposed
 	}
 	return []string{"-p", "127.0.0.1:" + strconv.Itoa(svc.HostPort) + ":" + strconv.Itoa(containerPort)}

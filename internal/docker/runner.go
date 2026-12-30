@@ -55,6 +55,7 @@ func UpServicesWithContext(ctx context.Context, composePath string, serviceNames
 		args := append([]string{"compose"}, ComposeEnvFileArgs(timeoutCtx)...)
 		args = append(args, ComposeFileArgs(composePath)...)
 		args = append(args, "up", "-d", "--remove-orphans")
+		args = append(args, composeForceRecreateArgs(timeoutCtx)...)
 		args = append(args, quietPullArgs(os.Stderr)...)
 		if len(serviceNames) > 0 {
 			args = append(args, serviceNames...)
@@ -279,7 +280,7 @@ func StopContainerWithContext(ctx context.Context, containerName string) error {
 	cmd := exec.CommandContext(ctx, runtime.Binary(), "stop", containerName)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
-		if strings.Contains(string(out), "No such container") || strings.Contains(string(out), "is not running") {
+		if saysNotFound(string(out)) || strings.Contains(string(out), "is not running") {
 			return nil
 		}
 		return fmt.Errorf("docker stop %s: %w", containerName, err)

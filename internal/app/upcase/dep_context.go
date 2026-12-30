@@ -89,7 +89,16 @@ func buildDepContext(
 			}
 		}
 	}
+	stampDepConfig(&svcCtx, projectDir)
 	return svcCtx
+}
+
+// inlineName returns the literal container name a dependency declares.
+func inlineName(entry models.InfraEntry) string {
+	if entry.Inline == nil {
+		return ""
+	}
+	return entry.Inline.Name
 }
 
 // DependencyContext rebuilds, from the config alone, the context up used

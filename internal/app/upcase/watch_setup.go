@@ -42,6 +42,7 @@ func startWatcher(
 	networkName string,
 	projectDir string,
 	envFor func(serviceName string) map[string]string,
+	refreshRoute func(serviceName string),
 ) {
 	servicePaths := make(map[string]string)
 	nativeWatch := make(map[string]bool)
@@ -77,7 +78,7 @@ func startWatcher(
 		return
 	}
 
-	onRestart := buildRestartCallback(ctx, deps, dispatcher, detections, networkName, projectDir, envFor)
+	onRestart := buildRestartCallback(ctx, deps, dispatcher, detections, networkName, projectDir, envFor, refreshRoute)
 
 	w, err := watch.New(watch.Config{
 		ServicePaths: servicePaths,
@@ -219,6 +220,7 @@ func buildRestartCallback(
 	networkName string,
 	projectDir string,
 	envFor func(serviceName string) map[string]string,
+	refreshRoute func(serviceName string),
 ) watch.RestartFunc {
 	return func(serviceName string) {
 		logging.Info("File change detected, restarting", "service", serviceName)
@@ -230,6 +232,10 @@ func buildRestartCallback(
 		}
 
 		svc := deps.Services[serviceName]
+		if det.Runtime == models.RuntimeDockerfile {
+			// The file that changed may be the Dockerfile itself.
+			det.ExposedPort = BuildDetectionMap(deps)[serviceName].ExposedPort
+		}
 		containerName := naming.Container(deps.Project.Name, serviceName)
 
 		// Preserve the PORT the allocator picked on the initial start so
@@ -268,6 +274,7 @@ func buildRestartCallback(
 		svcCtx.Resources = serviceResources(svc, det)
 		svcCtx.HostPort = svc.Port
 		applyServiceEnv(&svcCtx, svc.Env, projectDir)
+		stampServiceConfig(&svcCtx, svc.Env, projectDir)
 
 		if err := dispatcher.Restart(ctx, svcCtx); err != nil {
 			output.PrintWarning(i18n.T("watch.failed", serviceName, err))
@@ -280,27 +287,41 @@ func buildRestartCallback(
 			det.Runtime != models.RuntimeImage {
 			pid := dispatcher.GetHostPID(serviceName)
 			if pid > 0 {
-				updateHostPID(projectDir, serviceName, pid)
+				updateHostPID(projectDir, serviceName, pid, svcCtx.ConfigFingerprint)
 			}
+		}
+
+		// A host process keeps its port across reloads; a rebuilt container
+		// listens wherever its new image says.
+		if det.IsDocker() && refreshRoute != nil {
+			refreshRoute(serviceName)
 		}
 
 		output.PrintSuccess(i18n.T("watch.restarted", serviceName))
 	}
 }
 
-// updateHostPID updates a single service PID in the local state.
-func updateHostPID(projectDir, serviceName string, pid int) {
+// updateHostPID updates a single service PID, and what it was started with,
+// in the local state.
+func updateHostPID(projectDir, serviceName string, pid int, config string) {
 	localState, _ := state.LoadLocalState(projectDir)
 	if localState == nil {
 		return
 	}
-	if localState.HostPIDs == nil {
-		localState.HostPIDs = make(map[string]int)
-	}
-	localState.HostPIDs[serviceName] = pid
+	localState.SetHostPID(serviceName, pid, config)
 	// Best-effort: watch PID updates are advisory for `status` — losing
 	// one doesn't break the watched process itself.
 	_ = state.SaveLocalState(projectDir, localState)
+}
+
+// routeRefresherFor returns what the watcher calls once a container service
+// is back up, so the proxy follows a port the rebuild moved.
+func (uc *UseCase) routeRefresherFor(
+	ctx context.Context, deps *models.Deps, projectDir string,
+) func(string) {
+	return func(name string) {
+		RefreshProxyRoute(ctx, uc.deps.ProxyManager, docker.NewLookup(), deps, projectDir, name, 0)
+	}
 }
 
 // ServiceStartContext rebuilds, from the config alone, the context `up`
@@ -332,5 +353,6 @@ func ServiceStartContext(
 	svcCtx.Resources = serviceResources(svc, det)
 	svcCtx.HostPort = svc.Port
 	applyServiceEnv(&svcCtx, svc.Env, projectDir)
+	stampServiceConfig(&svcCtx, svc.Env, projectDir)
 	return svcCtx, true
 }

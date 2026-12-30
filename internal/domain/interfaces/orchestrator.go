@@ -28,6 +28,14 @@ type ServiceContext struct {
 	// False for services and per-project deps. See ADR-050.
 	SharedDep bool
 
+	// SharedWith names the other projects using this shared dependency. The
+	// runner does not replace a container somebody else is using.
+	SharedWith []string
+
+	// ConfigFingerprint summarizes the configuration this context was built
+	// from. Empty means unknown: what is running is reused as is (ADR-052).
+	ConfigFingerprint string
+
 	// StopCommand is set when raioz.yaml declares `stop:` on the service.
 	// Runners that support it (HostRunner) use it instead of killing the PID
 	// so commands like `make start` can cleanly tear down their own children.

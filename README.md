@@ -335,7 +335,7 @@ raioz status
     frontend    npm        running    pid:12346
 ```
 
-`raioz down` kills all processes. `raioz up` cleans stale processes before starting.
+`raioz down` kills all processes. `raioz up` keeps the ones already running, and relaunches those whose configuration changed.
 
 ### More commands
 

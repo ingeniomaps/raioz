@@ -3,43 +3,13 @@ package git
 import (
 	"context"
 	"os"
-	"os/exec"
-	"path/filepath"
 	"testing"
 )
 
 func TestGetCommitSHA(t *testing.T) {
-	// Create a temporary directory
-	tmpDir, err := os.MkdirTemp("", "raioz-test-")
-	if err != nil {
-		t.Fatalf("Failed to create temp dir: %v", err)
-	}
-	defer os.RemoveAll(tmpDir)
-
-	// Initialize a git repository
-	cmd := exec.Command("git", "init")
-	cmd.Dir = tmpDir
-	if err := cmd.Run(); err != nil {
-		t.Skipf("Skipping test: git not available: %v", err)
-	}
-
-	// Create a test file and commit
-	testFile := filepath.Join(tmpDir, "test.txt")
-	if err := os.WriteFile(testFile, []byte("test"), 0644); err != nil {
-		t.Fatalf("Failed to create test file: %v", err)
-	}
-
-	// Configure git user (required for commit)
-	exec.Command("git", "config", "user.email", "test@example.com").Run()
-	exec.Command("git", "config", "user.name", "Test User").Run()
-
-	// Add and commit
-	exec.Command("git", "add", "test.txt").Run()
-	cmd2 := exec.Command("git", "commit", "-m", "test commit")
-	cmd2.Dir = tmpDir
-	if err := cmd2.Run(); err != nil {
-		t.Skipf("Skipping test: failed to create commit: %v", err)
-	}
+	// Every git call goes through runGit with its Dir set: a bare exec.Command
+	// here ran in the package dir and wrote user.* into raioz's own .git/config.
+	tmpDir := initLocalRepo(t, t.TempDir(), "main")
 
 	// Test GetCommitSHA
 	sha, err := GetCommitSHA(context.Background(), tmpDir)

@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"raioz/internal/domain/interfaces"
+	"raioz/internal/domain/models"
 	rt "raioz/internal/runtime"
 )
 
@@ -328,7 +329,7 @@ func TestStart_AlreadyRunning_TriggersReload(t *testing.T) {
 	// inspect → running, cp → ok, exec → ok
 	fake := writeFakeBinary(t, dir, "fakedocker", `#!/bin/sh
 case "$1" in
-  inspect) echo running ; exit 0 ;;
+  inspect) case "$3" in *Image*) echo `+models.DefaultProxyImage+` ;; *) echo running ;; esac ;;
   *) exit 0 ;;
 esac
 `)

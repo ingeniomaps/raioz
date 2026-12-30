@@ -72,6 +72,8 @@ func (uc *UseCase) processOrchestration(
 	dispatcher := orchestrate.NewDispatcher(uc.deps.DockerRunner)
 	networkName := deps.Network.GetName()
 
+	vacatePorts(ctx, deps, detections, projectDir, portAllocs)
+
 	// Step 2: Start dependencies (infra) first
 	var infraNames []string
 	for name := range deps.Infra {
@@ -121,11 +123,12 @@ func (uc *UseCase) processOrchestration(
 			// A dependency promoted with `raioz dev` runs from its local
 			// path until it is reset; up brings back what was promoted,
 			// not the image.
+			markSharedWith(&svcCtx, deps, inlineName(entry))
 			if override, ok := devOverrides[name]; ok {
 				svcCtx = DevOverrideContext(svcCtx, override.LocalPath)
 				// Promoted to a host process that is still running: it
 				// is adopted like any host service, not started twice.
-				if devOverrideRunning(projectDir, name, override.LocalPath) {
+				if keepsDevOverride(ctx, projectDir, name, override.LocalPath, svcCtx.ConfigFingerprint) {
 					output.PrintInfraStarted(name)
 					continue
 				}
@@ -135,7 +138,7 @@ func (uc *UseCase) processOrchestration(
 				return nil, errors.DependencyStartFailed(name, svcCtx.EnvVars["RAIOZ_IMAGE"], err)
 			}
 			if pid := dispatcher.GetHostPID(name); pid > 0 {
-				updateHostPID(projectDir, name, pid)
+				updateHostPID(projectDir, name, pid, svcCtx.ConfigFingerprint)
 			}
 			output.PrintInfraStarted(name)
 		}
@@ -253,15 +256,19 @@ func buildEndpoints(
 			if alloc, ok := portAllocs.Deps[name]; ok && len(alloc.Mappings) > 0 {
 				first := alloc.Mappings[0]
 				ep.Port = first.ContainerPort
-				ep.HostPort = first.HostPort
+				ep.HostPort = servedHostPort(ctx, deps, name, first)
 			}
 		}
 
 		// Legacy service docker ports (raioz.json-style config). For new
 		// raioz.yaml services, this path never fires — the allocator is
 		// authoritative for host services.
-		if svc, ok := deps.Services[name]; ok && svc.Docker != nil && len(svc.Docker.Ports) > 0 {
-			ep.Port = parseFirstPort(svc.Docker.Ports[0])
+		if svc, ok := deps.Services[name]; ok {
+			if detection.Runtime == models.RuntimeDockerfile {
+				applyDockerfileServicePort(ctx, &ep, deps.Project.Name, name, svc, detection)
+			} else if svc.Docker != nil && len(svc.Docker.Ports) > 0 {
+				ep.Port = parseFirstPort(svc.Docker.Ports[0])
+			}
 		}
 		// URL scheme + legacy `ports:` fallback for inline infra deps. The
 		// allocator (above) is authoritative for ports it could map.

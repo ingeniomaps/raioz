@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -281,7 +282,10 @@ func IdentifyPortOccupant(ctx context.Context, port int) PortOccupant {
 		"--filter", fmt.Sprintf("publish=%d", port),
 		"--format", "{{.Names}}\t{{.ID}}")
 	out, err := cmd.Output()
-	if err != nil || strings.TrimSpace(string(out)) == "" {
+	if err != nil {
+		out = containerPublishing(ctx, port) // podman has no publish filter
+	}
+	if strings.TrimSpace(string(out)) == "" {
 		return occ // not a Docker container (or docker not reachable)
 	}
 
@@ -330,6 +334,23 @@ func IdentifyPortOccupant(ctx context.Context, port int) PortOccupant {
 	}
 
 	return occ
+}
+
+// containerPublishing finds the container publishing a host port by reading
+// every running container's ports, as "name\tid"; empty when there is none.
+func containerPublishing(ctx context.Context, port int) []byte {
+	out, err := exec.CommandContext(ctx, runtime.Binary(), "ps",
+		"--format", "{{.Names}}\t{{.ID}}\t{{.Ports}}").Output()
+	if err != nil {
+		return nil
+	}
+	for _, line := range strings.Split(string(out), "\n") {
+		f := strings.SplitN(line, "\t", 3)
+		if len(f) == 3 && slices.Contains(parsePublishedHostPorts(f[2]), port) {
+			return []byte(f[0] + "\t" + f[1])
+		}
+	}
+	return nil
 }
 
 // FormatPortConflicts formats port conflicts for display

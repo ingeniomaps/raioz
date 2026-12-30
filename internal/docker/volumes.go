@@ -2,7 +2,6 @@ package docker
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -239,11 +238,10 @@ func VolumeExistsWithContext(ctx context.Context, name string) (bool, error) {
 	defer cancel()
 
 	cmd := exec.CommandContext(timeoutCtx, runtime.Binary(), "volume", "inspect", name)
-	err := cmd.Run()
+	_, err := cmd.Output()
 
 	if err != nil {
-		var exitError *exec.ExitError
-		if errors.As(err, &exitError) && exitError.ExitCode() == 1 {
+		if isNotFound(err) {
 			// Volume not found
 			return false, nil
 		}

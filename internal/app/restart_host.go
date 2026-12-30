@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"path/filepath"
+	"strconv"
 
 	"raioz/internal/app/upcase"
 	"raioz/internal/config"
@@ -107,20 +108,21 @@ func (uc *RestartUseCase) restartHostService(
 			Project:  proj.ProjectName,
 		}
 	}
-	if localState.HostPIDs == nil {
-		localState.HostPIDs = map[string]int{}
-	}
 	if newPID > 0 {
-		localState.HostPIDs[name] = newPID
+		localState.SetHostPID(name, newPID, svcCtx.ConfigFingerprint)
 	} else {
 		// Synchronous launchers (make dev-docker style) don't keep a PID.
 		// Drop the entry so status doesn't pretend the old PID is alive.
-		delete(localState.HostPIDs, name)
+		localState.DropHostPID(name)
 	}
 	if err := state.SaveLocalState(projectDir, localState); err != nil {
 		logging.WarnWithContext(ctx, "Failed to persist new PID",
 			"service", name, "error", err.Error())
 	}
+	// PORT is what the process was told to bind; an edited `port:` moves it.
+	port, _ := strconv.Atoi(svcCtx.EnvVars["PORT"])
+	upcase.RefreshProxyRoute(
+		ctx, uc.deps.ProxyManager, containerLookup(), proj.Deps, projectDir, name, port)
 	return nil
 }
 

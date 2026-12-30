@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strings"
 
+	"raioz/internal/docker"
 	"raioz/internal/domain/interfaces"
 	"raioz/internal/domain/models"
 	"raioz/internal/logging"
@@ -24,15 +25,15 @@ func init() {
 // It builds the image and runs it as a standalone container on the Raioz network.
 type DockerfileRunner struct{}
 
-// Start builds the Docker image and runs it. A container already running is
-// reused as-is, so a re-up rebuilds nothing; watch mode forces the rebuild by
-// going through Restart, which removes the container first.
+// Start builds the Docker image and runs it. A container already running
+// with the same configuration is reused, so a re-up rebuilds nothing; watch
+// mode forces the rebuild by going through Restart, which removes the
+// container first.
 func (r *DockerfileRunner) Start(ctx context.Context, svc interfaces.ServiceContext) error {
-	reused, err := r.reconcileExisting(ctx, svc.ContainerName)
-	if err != nil {
-		return err
-	}
-	if reused {
+	existing := r.inspectExisting(ctx, svc.ContainerName)
+	if existing.reusable() && !mustReplace(ctx, svc) {
+		logging.InfoWithContext(ctx, "Container already running, reusing",
+			"container", svc.ContainerName)
 		updateRunningLimits(ctx, svc.ContainerName, svc.Resources)
 		return nil
 	}
@@ -63,6 +64,12 @@ func (r *DockerfileRunner) Start(ctx context.Context, svc interfaces.ServiceCont
 	if output, err := buildCmd.CombinedOutput(); err != nil {
 		return fmt.Errorf("docker build failed: %w\n%s", err, string(output))
 	}
+	docker.ForgetImageExposedPort(imageName)
+
+	// Only now: a build that fails leaves the running container serving.
+	if err := r.clearExisting(ctx, svc, existing); err != nil {
+		return err
+	}
 
 	// Prepare run args
 	args := []string{"run", "-d",
@@ -73,9 +80,9 @@ func (r *DockerfileRunner) Start(ctx context.Context, svc interfaces.ServiceCont
 
 	// ADR-001: down/status/the route GC find raioz containers by these
 	// labels. Without them `down` reports success and leaves them running.
-	args = append(args, labelArgs(naming.Labels(
+	args = append(args, labelArgs(withConfigLabel(naming.Labels(
 		naming.WorkspaceName(), svc.ProjectName, svc.Name, naming.KindService,
-	))...)
+	), svc))...)
 
 	// Add host.docker.internal mapping (Linux without Docker Desktop).
 	// Gated on runtime.Supports so nerdctl 1.x — which rejects the
@@ -133,42 +140,49 @@ func labelArgs(labels map[string]string) []string {
 	return args
 }
 
-// reconcileExisting clears any leftover container holding our deterministic
-// name, which would otherwise fail `docker run --name` with exit 125.
-// Reports whether the container was already running and can be reused.
-//
-// A running container without the raioz labels predates ADR-001 and `down`
-// can never stop it, so it is replaced rather than reused.
-func (r *DockerfileRunner) reconcileExisting(ctx context.Context, containerName string) (bool, error) {
+// existingContainer is what already holds the service's container name.
+// The zero value means nothing does.
+type existingContainer struct {
+	state   string
+	managed bool
+}
+
+// reusable reports whether the container is up and raioz's. One without the
+// labels predates ADR-001 and `down` can never stop it, so it is replaced.
+func (c existingContainer) reusable() bool { return c.state == "running" && c.managed }
+
+func (r *DockerfileRunner) inspectExisting(ctx context.Context, containerName string) existingContainer {
 	if containerName == "" {
-		return false, nil
+		return existingContainer{}
 	}
-
-	inspect := exec.CommandContext(ctx, runtime.Binary(), "inspect",
+	out, err := exec.CommandContext(ctx, runtime.Binary(), "inspect",
 		"--format", "{{.State.Status}}|{{index .Config.Labels \""+naming.LabelManaged+"\"}}",
-		containerName)
-	out, err := inspect.Output()
+		containerName).Output()
 	if err != nil {
-		return false, nil // container does not exist
+		return existingContainer{} // container does not exist
 	}
-
 	state, managed, _ := strings.Cut(strings.TrimSpace(string(out)), "|")
-	if state == "" {
-		return false, nil
-	}
-	if state == "running" && managed == "true" {
-		logging.InfoWithContext(ctx, "Container already running, reusing",
-			"container", containerName)
-		return true, nil
-	}
+	return existingContainer{state: state, managed: managed == "true"}
+}
 
-	logging.InfoWithContext(ctx, "Removing stale container",
-		"container", containerName, "state", state, "managed", managed == "true")
-	rm := exec.CommandContext(ctx, runtime.Binary(), "rm", "-f", "-v", containerName)
-	if rmOut, rmErr := rm.CombinedOutput(); rmErr != nil {
-		return false, fmt.Errorf("docker rm %s: %w\n%s", containerName, rmErr, string(rmOut))
+// clearExisting removes whatever holds our deterministic name, which would
+// otherwise fail `docker run --name` with exit 125.
+func (r *DockerfileRunner) clearExisting(
+	ctx context.Context, svc interfaces.ServiceContext, existing existingContainer,
+) error {
+	if existing.state == "" {
+		return nil
 	}
-	return false, nil
+	logging.InfoWithContext(ctx, "Removing previous container",
+		"container", svc.ContainerName, "state", existing.state, "managed", existing.managed)
+	if existing.reusable() {
+		return r.Stop(ctx, svc)
+	}
+	rm := exec.CommandContext(ctx, runtime.Binary(), "rm", "-f", "-v", svc.ContainerName)
+	if out, err := rm.CombinedOutput(); err != nil {
+		return fmt.Errorf("docker rm %s: %w\n%s", svc.ContainerName, err, string(out))
+	}
+	return nil
 }
 
 // Stop stops and removes the container.

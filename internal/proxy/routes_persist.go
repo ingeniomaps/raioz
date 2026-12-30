@@ -30,6 +30,8 @@ type persistedProject struct {
 	// (ADR-049) — means liveness is unknowable and the file is never
 	// pruned (ADR-005).
 	ProjectDir string `json:"projectDir,omitempty"`
+	// Image is the `proxy.image` the project declares; empty = none.
+	Image string `json:"image,omitempty"`
 }
 
 // routesDir is the directory under the workspace's proxy temp tree where
@@ -109,6 +111,7 @@ func (m *Manager) SaveProjectRoutes() error {
 		TLSMode:    m.tlsMode,
 		Routes:     routes,
 		ProjectDir: m.projectDir,
+		Image:      m.image,
 	}
 	data, err := json.MarshalIndent(pp, "", "  ")
 	if err != nil {

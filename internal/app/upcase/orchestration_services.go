@@ -21,6 +21,7 @@ import (
 type serviceDispatcher interface {
 	Start(ctx context.Context, svc interfaces.ServiceContext) error
 	GetHostPID(serviceName string) int
+	GetHostConfig(serviceName string) string
 	AdoptHostPID(serviceName string, pid int)
 }
 
@@ -54,8 +55,8 @@ func (uc *UseCase) startServices(ctx context.Context, p startServicesParams) err
 		svc := p.deps.Services[name]
 		detection := p.detections[name]
 
-		if pid := runningHostPID(p.portAllocs, name); pid > 0 {
-			p.dispatcher.AdoptHostPID(name, pid)
+		if uc.keepsRunning(ctx, p, name) {
+			p.dispatcher.AdoptHostPID(name, runningHostPID(p.portAllocs, name))
 			started = append(started, name)
 			output.PrintSuccess(i18n.T("up.service_already_running", name, string(detection.Runtime)))
 			continue
@@ -67,6 +68,13 @@ func (uc *UseCase) startServices(ctx context.Context, p startServicesParams) err
 			savePartialHostPIDs(p.projectDir, p.deps.Project.Name, p.deps.Workspace,
 				p.networkName, p.dispatcher, started, p.detections, p.deferredDeps)
 			return errors.ServiceStartFailed(name, string(detection.Runtime), err)
+		}
+
+		// The build may have revealed a port only the image declares; the
+		// services that start after this one are handed it.
+		if ep, ok := p.endpoints[name]; ok && detection.Runtime == models.RuntimeDockerfile {
+			applyDockerfileServicePort(ctx, &ep, p.deps.Project.Name, name, svc, detection)
+			p.endpoints[name] = ep
 		}
 
 		started = append(started, name)
@@ -117,6 +125,7 @@ func (uc *UseCase) buildStartContext(
 	// Pass the service's own `env:` (inline vars + --env-file) to the
 	// runner; mirrors the deps path in orchestration.go.
 	applyServiceEnv(&svcCtx, svc.Env, p.projectDir)
+	stampServiceConfig(&svcCtx, svc.Env, p.projectDir)
 
 	return svcCtx
 }

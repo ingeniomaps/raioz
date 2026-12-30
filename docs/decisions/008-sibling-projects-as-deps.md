@@ -28,6 +28,8 @@ in one of two modes:
   Defer to the sibling if it's already up; otherwise fall back
   to the declared `image:`. Useful for CI and contributors
   who don't have the sibling cloned.
+  "Up" means a running container or a live host process recorded
+  in the sibling's `.raioz.state.json`.
 
 Invariants:
 

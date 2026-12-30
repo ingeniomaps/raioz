@@ -1,6 +1,9 @@
 package config
 
-import "testing"
+import (
+	"slices"
+	"testing"
+)
 
 func TestYAMLToDeps_PreUpScalar(t *testing.T) {
 	cfg := &RaiozConfig{
@@ -11,27 +14,27 @@ func TestYAMLToDeps_PreUpScalar(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if deps.PreUpHook != "make createdb" {
+	if !slices.Equal(deps.PreUpHook, []string{"make createdb"}) {
 		t.Errorf("PreUpHook = %q, want %q", deps.PreUpHook, "make createdb")
 	}
-	if deps.PreHook != "" {
+	if len(deps.PreHook) != 0 {
 		t.Errorf("preUp leaked into PreHook: %q", deps.PreHook)
 	}
 }
 
-// List form must join with " && " so the executor's split sees each
-// entry as a discrete command.
-func TestYAMLToDeps_PreUpListJoinedWithAnd(t *testing.T) {
+// Entries reach the executor as written: an `&&` inside one belongs to the
+// user's command, not to the list.
+func TestYAMLToDeps_PreUpListKeepsEntries(t *testing.T) {
 	cfg := &RaiozConfig{
 		Project: "p",
-		PreUp:   YAMLStringOrSlice{"make createdb", "make seed"},
+		PreUp:   YAMLStringOrSlice{"cd db && make createdb", "make seed"},
 	}
 	deps, err := YAMLToDeps(cfg)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	want := "make createdb && make seed"
-	if deps.PreUpHook != want {
+	want := []string{"cd db && make createdb", "make seed"}
+	if !slices.Equal(deps.PreUpHook, want) {
 		t.Errorf("PreUpHook = %q, want %q", deps.PreUpHook, want)
 	}
 }
@@ -46,10 +49,10 @@ func TestYAMLToDeps_PreAndPreUpCoexist(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if deps.PreHook != "./scripts/fetch-secrets.sh" {
+	if !slices.Equal(deps.PreHook, []string{"./scripts/fetch-secrets.sh"}) {
 		t.Errorf("PreHook = %q, want fetch-secrets.sh", deps.PreHook)
 	}
-	if deps.PreUpHook != "make createdb" {
+	if !slices.Equal(deps.PreUpHook, []string{"make createdb"}) {
 		t.Errorf("PreUpHook = %q, want make createdb", deps.PreUpHook)
 	}
 }

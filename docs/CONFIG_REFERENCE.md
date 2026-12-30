@@ -404,6 +404,24 @@ so explicit `ports:`/`expose:` is only needed for non-standard
 deployments. Lookup runs after deps start (image is local by then) and
 caches per `image:tag` for the process lifetime.
 
+A **service with a Dockerfile** resolves its container port in this order,
+for the proxy route and for the `<NAME>_PORT` / `<NAME>_URL` other services
+receive:
+
+1. The `EXPOSE` of the Dockerfile's final stage (`ARG`/`ENV` defaults are
+   resolved; with several, the lowest TCP port).
+2. The container side of `ports:`.
+3. What the built image exposes, when only its base image declares it.
+4. `port:` — the host side, and the container's too when nothing is exposed.
+5. A guess from `package.json`: a port written in the launch script, else
+   its framework's default.
+
+`proxy.port` overrides all of them for the route. A service that publishes
+no host port gives host callers no `<NAME>_PORT` / `<NAME>_URL`; they reach
+it through `<NAME>_HTTPS_URL`. A service whose port only its base image
+declares must be in the caller's `dependsOn` to be known on the first `up`,
+before that image exists.
+
 ---
 
 ## Multi-repo workspaces
@@ -479,6 +497,7 @@ proxy:
   tls: mkcert               # "mkcert" (default) or "letsencrypt"
   ip: 172.28.1.1            # pin proxy container IP inside the Docker network
   publish: false            # skip binding host 80/443 (multi-workspace mode)
+  image: caddy:2.11.9-alpine  # Caddy image; default: the version this raioz ships with
 ```
 
 | Field | Type | Default | Description |
@@ -488,11 +507,37 @@ proxy:
 | `tls` | string | `mkcert` | TLS provider: `mkcert` (local) or `letsencrypt`. |
 | `ip` | string | `<subnet>.1.1` when `network.subnet` is set, else Docker-assigned | Pin the Caddy container's IP. Deterministic so scripts and `/etc/hosts` entries stay stable. Requires `network.subnet` — Docker won't honor `--ip` without a user-defined subnet. |
 | `publish` | bool | `true` | Bind host ports 80/443 (default) on `127.0.0.1`; `raioz up --host 0.0.0.0` binds every interface to share the proxy on the local network. Set `false` to reach the proxy only via its container IP — lets multiple workspaces run in parallel without port contention. Requires a deterministic `ip` or `network.subnet`. **Linux-only**; on macOS/Windows, Docker routes through a VM whose bridge IPs aren't reachable from the host. |
+| `image` | string | an exact Caddy version fixed by each raioz release | Image of the proxy container. It must be a Caddy image: raioz writes a Caddyfile and runs `caddy reload` in it. Changing it recreates the proxy on the next `up`. One proxy serves the whole workspace: a project that declares none uses the image a sibling declares, and `up` refuses to start when two running projects declare different ones. An unpinned tag is reported like any other image (ADR-036 H3). |
 | `resources` | object | root `resources`, else no cap | Memory/CPU cap for the proxy container. See [Resource limits](#resource-limits). |
 
 Result: each service gets `https://{service}.{domain}` (e.g., `https://api.acme.localhost`).
 
 When `publish: false`, use `raioz hosts` to print the `/etc/hosts` line mapping every proxied hostname to the proxy container IP.
+
+---
+
+## Applying a change
+
+Edit `raioz.yaml` or an env file and run `raioz up` again. It relaunches
+what runs with a different configuration and leaves the rest as it is.
+
+- **Counts as a change**: port, command, path, runtime, `dependsOn`,
+  `env`, the content of env files, image, `publish`, volumes, the content
+  of a dependency's `compose:` file, and the address of another service or
+  dependency moving. Comments and blank lines in an env file do not.
+- **Does not**: source code or a Dockerfile (use `watch: true` or `raioz
+  restart --force-recreate <service>`), a newer image behind the same tag,
+  and entries deleted from the file, which run until `raioz down`.
+- A dependency keeps its volumes when it is recreated.
+- A Dockerfile service is built first; if the build fails, the running
+  container stays.
+- A workspace-shared dependency that another project is using is left as it
+  is, with a warning. `raioz restart --force-recreate <dependency>` applies
+  your configuration for everyone.
+- What was started by a raioz version without this feature is left alone
+  until it is next restarted.
+
+See [ADR-052](decisions/052-up-applies-config-changes.md).
 
 ---
 
@@ -536,8 +581,8 @@ dependencies:
 - A block replaces the default whole: a dependency that declares only
   `cpus` does not inherit the root `memory`.
 - A cap added while the container is running is applied in place on the
-  next `raioz up` (`docker update`), without restarting it. Removing a
-  block takes effect when the container is next created.
+  next `raioz up` (`docker update`), without restarting it. Removing one
+  recreates the container, and a host service is relaunched either way.
 - A workspace-shared proxy or dependency has one container for several
   projects: the last project to run `up` sets its cap. Declare the same
   value in each to keep it stable.
@@ -744,6 +789,11 @@ post:
   - echo "Ready"
 ```
 
+Each entry runs whole, in its own `sh -c` from the project directory, so
+`cd sub && ./build.sh`, a variable or a `{ …; }` group work as they do in a
+terminal. Nothing carries over from one entry to the next: a `cd` in the
+first does not move the second. The first entry that fails stops the list.
+
 > **Path safety (ADR-036 H2):** when a hook entry is path-shaped
 > (first token starts with `./`/`../`/`/`), the path must resolve
 > inside the project. Bare commands (`make build`,
@@ -914,6 +964,7 @@ sweep by label instead of name prefix:
 | `com.raioz.workspace` | workspace name (when set) |
 | `com.raioz.project` | project name (**omitted** on shared deps — that's the signal they outlive any single project) |
 | `com.raioz.service` | service / dep / "proxy" name |
+| `com.raioz.config` | fingerprint of the configuration it was created with (services built from a Dockerfile and dependencies) |
 
 ---
 
