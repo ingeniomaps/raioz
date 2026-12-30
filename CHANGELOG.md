@@ -4,6 +4,26 @@ All notable changes to this project are documented here.
 
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.17.0](https://github.com/ingeniomaps/raioz/compare/v0.16.3...v0.17.0) (2026-12-30)
+
+
+### Features
+
+* **proxy:** pin the caddy image and let it be set ([89d90d4](https://github.com/ingeniomaps/raioz/commit/89d90d4ec11bb7793ea92cec5029cdaa3e4cb0d2))
+
+
+### Bug Fixes
+
+* **detect:** stop taking vitest for a vite server ([6dfd646](https://github.com/ingeniomaps/raioz/commit/6dfd6468e24e0fff6c1c135e57a325ca212c1ece))
+* **docker:** make podman work as the container runtime ([1acb768](https://github.com/ingeniomaps/raioz/commit/1acb76851e2ca812ef06f3549acf1ca1ee158c22))
+* **proxy:** follow a port that moves on restart ([0cd2092](https://github.com/ingeniomaps/raioz/commit/0cd209209fd4cb42f7e30ded16cfb5b7d1504ca2))
+* **proxy:** resolve projects that join a live proxy ([35b7de3](https://github.com/ingeniomaps/raioz/commit/35b7de3494a39ab4a6b84a931417139476ecb685))
+* **proxy:** route to the port a container listens on ([b279125](https://github.com/ingeniomaps/raioz/commit/b279125741fdc8215c9d16c85694c577d6cd7bf0))
+* **upcase:** apply config changes to what runs ([f26e96e](https://github.com/ingeniomaps/raioz/commit/f26e96e7bb54aa5f8dcbf79b551a474623d1d7e6))
+* **upcase:** defer to siblings that run on the host ([337a88d](https://github.com/ingeniomaps/raioz/commit/337a88de9bda3f29daebb1f94074e59cbd82b51f))
+* **upcase:** honor the host port a dependency declares ([3fb89f0](https://github.com/ingeniomaps/raioz/commit/3fb89f0b973a94d7efaa6653f8b50bd56c38e359))
+* **upcase:** run each hook entry whole ([2477358](https://github.com/ingeniomaps/raioz/commit/2477358f5ca477341b9eaf2960c6d857f069274e))
+
 ## [0.16.3](https://github.com/ingeniomaps/raioz/compare/v0.16.2...v0.16.3) (2026-12-03)
 
 
