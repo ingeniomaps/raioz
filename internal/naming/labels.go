@@ -10,6 +10,7 @@ const (
 	LabelProject   = "com.raioz.project"   // raioz.yaml project name
 	LabelService   = "com.raioz.service"   // service/dep/proxy name inside the project
 	LabelKind      = "com.raioz.kind"      // "service" | "dependency" | "proxy"
+	LabelConfig    = "com.raioz.config"    // fingerprint of the config it was created with (ADR-052)
 )
 
 // Kind values for LabelKind.

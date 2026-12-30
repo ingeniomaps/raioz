@@ -516,6 +516,31 @@ When `publish: false`, use `raioz hosts` to print the `/etc/hosts` line mapping 
 
 ---
 
+## Applying a change
+
+Edit `raioz.yaml` or an env file and run `raioz up` again. It relaunches
+what runs with a different configuration and leaves the rest as it is.
+
+- **Counts as a change**: port, command, path, runtime, `dependsOn`,
+  `env`, the content of env files, image, `publish`, volumes, the content
+  of a dependency's `compose:` file, and the address of another service or
+  dependency moving. Comments and blank lines in an env file do not.
+- **Does not**: source code or a Dockerfile (use `watch: true` or `raioz
+  restart --force-recreate <service>`), a newer image behind the same tag,
+  and entries deleted from the file, which run until `raioz down`.
+- A dependency keeps its volumes when it is recreated.
+- A Dockerfile service is built first; if the build fails, the running
+  container stays.
+- A workspace-shared dependency that another project is using is left as it
+  is, with a warning. `raioz restart --force-recreate <dependency>` applies
+  your configuration for everyone.
+- What was started by a raioz version without this feature is left alone
+  until it is next restarted.
+
+See [ADR-052](decisions/052-up-applies-config-changes.md).
+
+---
+
 ## Resource limits
 
 raioz creates three kinds of container on its own: the proxy, every
@@ -556,8 +581,8 @@ dependencies:
 - A block replaces the default whole: a dependency that declares only
   `cpus` does not inherit the root `memory`.
 - A cap added while the container is running is applied in place on the
-  next `raioz up` (`docker update`), without restarting it. Removing a
-  block takes effect when the container is next created.
+  next `raioz up` (`docker update`), without restarting it. Removing one
+  recreates the container, and a host service is relaunched either way.
 - A workspace-shared proxy or dependency has one container for several
   projects: the last project to run `up` sets its cap. Declare the same
   value in each to keep it stable.
@@ -939,6 +964,7 @@ sweep by label instead of name prefix:
 | `com.raioz.workspace` | workspace name (when set) |
 | `com.raioz.project` | project name (**omitted** on shared deps — that's the signal they outlive any single project) |
 | `com.raioz.service` | service / dep / "proxy" name |
+| `com.raioz.config` | fingerprint of the configuration it was created with (services built from a Dockerfile and dependencies) |
 
 ---
 

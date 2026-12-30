@@ -274,6 +274,7 @@ func buildRestartCallback(
 		svcCtx.Resources = serviceResources(svc, det)
 		svcCtx.HostPort = svc.Port
 		applyServiceEnv(&svcCtx, svc.Env, projectDir)
+		stampServiceConfig(&svcCtx, svc.Env, projectDir)
 
 		if err := dispatcher.Restart(ctx, svcCtx); err != nil {
 			output.PrintWarning(i18n.T("watch.failed", serviceName, err))
@@ -286,7 +287,7 @@ func buildRestartCallback(
 			det.Runtime != models.RuntimeImage {
 			pid := dispatcher.GetHostPID(serviceName)
 			if pid > 0 {
-				updateHostPID(projectDir, serviceName, pid)
+				updateHostPID(projectDir, serviceName, pid, svcCtx.ConfigFingerprint)
 			}
 		}
 
@@ -300,16 +301,14 @@ func buildRestartCallback(
 	}
 }
 
-// updateHostPID updates a single service PID in the local state.
-func updateHostPID(projectDir, serviceName string, pid int) {
+// updateHostPID updates a single service PID, and what it was started with,
+// in the local state.
+func updateHostPID(projectDir, serviceName string, pid int, config string) {
 	localState, _ := state.LoadLocalState(projectDir)
 	if localState == nil {
 		return
 	}
-	if localState.HostPIDs == nil {
-		localState.HostPIDs = make(map[string]int)
-	}
-	localState.HostPIDs[serviceName] = pid
+	localState.SetHostPID(serviceName, pid, config)
 	// Best-effort: watch PID updates are advisory for `status` — losing
 	// one doesn't break the watched process itself.
 	_ = state.SaveLocalState(projectDir, localState)
@@ -354,5 +353,6 @@ func ServiceStartContext(
 	svcCtx.Resources = serviceResources(svc, det)
 	svcCtx.HostPort = svc.Port
 	applyServiceEnv(&svcCtx, svc.Env, projectDir)
+	stampServiceConfig(&svcCtx, svc.Env, projectDir)
 	return svcCtx, true
 }

@@ -11,7 +11,7 @@ and how is it protected" in 30 seconds.
 
 | File | Path | Scope | Purpose | ADR |
 |------|------|-------|---------|-----|
-| `.raioz.state.json` (LocalState) | `<project>/` (project cwd) | per-project, per-cwd | Runtime overrides Docker can't tell us: host PIDs, dev-mode swaps, ignored services, sibling deferrals, compose path | ADR-011 (origin) |
+| `.raioz.state.json` (LocalState) | `<project>/` (project cwd) | per-project, per-cwd | Runtime overrides Docker can't tell us: host PIDs and the configuration each was started with (ADR-052), dev-mode swaps, ignored services, sibling deferrals, compose path | ADR-011 (origin) |
 | `raioz.root.json` | `<RaiozStateDir>/workspaces/<project>/` | per-project | Drift-detection snapshot of the resolved `Deps` after most recent `up` | ADR-023 |
 | `audit.log` (+ `.1` rotation tail) | `<RaiozStateDir>/` | per-machine, append-only JSONL | Forensic history of lifecycle / dev / sibling / drift events | ADR-020, ADR-022, ADR-027 |
 | `routes/<project>.json` | `<WorkspaceProxyDir>/routes/` | per-project per-workspace | Persisted proxy route entries; merged into the workspace's `Caddyfile` | ADR-005 |
@@ -97,7 +97,7 @@ nobody was writing sat there holding a stale successful startup.
 
 | File | Deleter | Trigger | Notes |
 |------|---------|---------|-------|
-| LocalState | `internal/state/project_state.go::RemoveLocalState` | `raioz down` (orchestrated path) when `localState.Project == ""` (orphan from old binary); otherwise the file is rewritten with `HostPIDs` cleared so subsequent reads see "not running" | Selective `raioz down <svc>` does NOT remove the file — other services may still be tracked |
+| LocalState | `internal/state/project_state.go::RemoveLocalState` | `raioz down` (orchestrated path) when `localState.Project == ""` (orphan from old binary); otherwise the file is rewritten with `HostPIDs` and `HostConfigs` cleared so subsequent reads see "not running" | Selective `raioz down <svc>` does NOT remove the file — other services may still be tracked |
 | `raioz.root.json` | `internal/root/root.go::Delete` | `raioz down` (orchestrated) when `len(leftovers) == 0` per ADR-023 | Selective down does NOT delete it (only a subset was torn down) |
 | `audit.log` | `internal/audit/audit.go::rotateIfOverCap` | size > 10 MiB → renamed to `audit.log.1` (overwriting any prior `.1`) | Never deleted outright; tail is recoverable |
 | `routes/<project>.json` | `internal/proxy/routes_persist.go::RemoveProjectRoutes` | `raioz down`'s `stopProxy` | Last project out of the workspace also stops the Caddy container itself (ADR-005) |

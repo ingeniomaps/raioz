@@ -117,6 +117,7 @@ func (uc *DownUseCase) downOrchestrated(ctx context.Context, opts DownOptions) (
 		// when a previous down corrupted it) — prefer removing the file
 		// outright to writing garbage (`project:""`, zero time) back.
 		localState.HostPIDs = make(map[string]int)
+		localState.HostConfigs = nil
 		if localState.Project == "" {
 			_ = state.RemoveLocalState(projectDir)
 		} else {
@@ -165,6 +166,7 @@ func (uc *DownUseCase) downOrchestrated(ctx context.Context, opts DownOptions) (
 	// with an empty Project — prefer removing it over writing garbage.
 	if localState != nil {
 		localState.HostPIDs = make(map[string]int)
+		localState.HostConfigs = nil
 		if localState.Project == "" {
 			_ = state.RemoveLocalState(projectDir)
 		} else {

@@ -220,10 +220,7 @@ func (uc *DevUseCase) promote(
 	// reach: recorded like any host service's, so `dev --reset`, `down` and
 	// the next `up` find it.
 	if pid := dispatcher.GetHostPID(name); pid > 0 {
-		if localState.HostPIDs == nil {
-			localState.HostPIDs = make(map[string]int)
-		}
-		localState.HostPIDs[name] = pid
+		localState.SetHostPID(name, pid, localCtx.ConfigFingerprint)
 	}
 
 	// Save override in state
@@ -268,7 +265,7 @@ func (uc *DevUseCase) resetOverride(
 		if err := stopHostProcessFn(ctx, pid, "", override.LocalPath); err != nil {
 			output.PrintWarning(i18n.T("warning.dev_stop_local_failed", name, err.Error()))
 		}
-		delete(localState.HostPIDs, name)
+		localState.DropHostPID(name)
 	}
 	if err := dispatcher.Stop(ctx, localCtx); err != nil {
 		output.PrintWarning(i18n.T("warning.dev_stop_local_failed", name, err.Error()))

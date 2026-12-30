@@ -15,8 +15,8 @@ import (
 
 // runningHostServices reports which in-scope host services an earlier up
 // left running, by recorded PID, and drops the recorded PIDs that no longer
-// stand for a service. Nothing is killed: up only starts what is not
-// running, and `raioz restart` is how a running service is relaunched.
+// stand for a service. Nothing is killed here: startServices decides which
+// of them still match the config (see keepsRunning).
 //
 // A recorded PID counts as the service when the process is alive and,
 // where it can be told, still runs in the service's path — a PID that the
@@ -51,7 +51,7 @@ func runningHostServices(
 		}
 		logging.InfoWithContext(ctx, "Forgetting recorded host PID: not the service anymore",
 			"service", name, "pid", pid)
-		delete(localState.HostPIDs, name)
+		localState.DropHostPID(name)
 		dropped = true
 	}
 	if dropped {
@@ -167,8 +167,10 @@ func persistHostPIDs(
 				continue // Docker-managed, not a host process
 			}
 			pid := dispatcher.GetHostPID(name)
-			if pid > 0 {
-				localState.HostPIDs[name] = pid
+			// An adopted process keeps the configuration recorded when it
+			// was started, which is not necessarily today's.
+			if pid > 0 && localState.HostPIDs[name] != pid {
+				localState.SetHostPID(name, pid, dispatcher.GetHostConfig(name))
 			}
 		}
 	}
@@ -216,7 +218,7 @@ func stopGitServicesBeforeReclone(ctx context.Context, deps *models.Deps, projec
 				"service", name, "pid", pid, "error", err.Error())
 			continue
 		}
-		delete(localState.HostPIDs, name)
+		localState.DropHostPID(name)
 		stopped = true
 	}
 	if stopped {

@@ -48,6 +48,8 @@ type HostRunner struct {
 	// Services that triggered the launcher pattern at Start time. Stop
 	// drains an in-progress build before invoking stop: (ADR-025).
 	launchers map[string]bool
+	// Fingerprint each service was started with (ADR-052).
+	configs map[string]string
 }
 
 // recordPID stores svcName→pid under the write lock. Lazy-inits the
@@ -60,6 +62,23 @@ func (r *HostRunner) recordPID(svcName string, pid int) {
 		r.processes = make(map[string]int)
 	}
 	r.processes[svcName] = pid
+}
+
+// recordConfig stores what svcName was started with under the write lock.
+func (r *HostRunner) recordConfig(svcName, config string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.configs == nil {
+		r.configs = make(map[string]string)
+	}
+	r.configs[svcName] = config
+}
+
+// config returns what svcName was started with, "" when not started here.
+func (r *HostRunner) config(svcName string) string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.configs[svcName]
 }
 
 // markLauncher records that svcName was started via the launcher
@@ -232,6 +251,7 @@ func (r *HostRunner) Start(ctx context.Context, svc interfaces.ServiceContext) e
 	}
 
 	r.recordPID(svc.Name, cmd.Process.Pid)
+	r.recordConfig(svc.Name, svc.ConfigFingerprint)
 	// logFile is owned by the drain goroutine; it closes the parent's
 	// copy of the fd when cmd.Wait() returns. See ADR-034.
 
