@@ -157,6 +157,7 @@ dependencies:               # what I need running (Docker images)
 - `dependencies.<n>.routing` — opt a dep whose image matches the DB/broker heuristic (postgres, redis, mysql, mongo, ...) into getting an HTTPS route from Caddy.
 - `services.<n>.proxy.{target,port}` — bypass runtime detection for proxy routing. Needed when `command:` launches a compose stack raioz can't see.
 - `proxy.ip` — pin the Caddy container's IP inside the Docker network. Default: `<subnet-base>.1.1` when `network.subnet` is declared, otherwise Docker auto-assigns.
+- `proxy.image` — Caddy image of the proxy. Default `models.DefaultProxyImage`, an exact version bumped per release. One per workspace: siblings that declare different ones are refused at preflight (ADR-005).
 - `proxy.publish` (default `true`) — when `false`, the proxy does NOT bind host ports 80/443. The proxy is reachable only through its container IP; users map hostnames via `/etc/hosts`. Enables running multiple workspaces in parallel without port contention. Requires a deterministic IP (subnet or explicit `proxy.ip`). Linux-only (macOS/Windows route Docker through a VM whose bridge IPs aren't reachable).
 - `services.<n>.proxy.{target,port}` — bypass runtime detection for proxy routing. Needed when `command:` launches a compose stack raioz can't see.
 - `dependencies.<n>.project` — depend on a sibling raioz project (mode A). Empty image/compose; raioz spawns `raioz up` recursively in the sibling cwd when needed. `down` of the consumer never tears down the sibling.

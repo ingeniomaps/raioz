@@ -156,6 +156,20 @@ writes. A separate proxy-scoped lock for serializing the
 Caddyfile reload step itself is planned in
 `docs/issues/025-proxy-lock.md`.
 
+### One image, and what a recreate keeps
+
+*Added 2026-12-30.* `proxy.image` is declared per project but there is
+one container, so each route file records the image its project declares.
+A project that declares none uses a sibling's, else
+`models.DefaultProxyImage`. Two different declarations are refused by the
+`up` preflight, before anything starts. "Last `up` wins" was rejected:
+each `up` would swap the version under the other project.
+
+Changing the image, like changing the cert mount, takes a new container.
+The new image is pulled before the old container is removed, and when
+siblings use the proxy the new one keeps its host binding, IP, resource
+cap and every sibling's network aliases.
+
 ## Consequences
 
 ### Positive

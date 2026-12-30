@@ -6,6 +6,8 @@ import (
 	"os"
 	"strings"
 	"testing"
+
+	"raioz/internal/domain/models"
 )
 
 func TestNewDoctorUseCase(t *testing.T) {
@@ -87,6 +89,20 @@ func TestDoctorCheckCaddy(t *testing.T) {
 	check := uc.checkCaddy(context.Background())
 	if check.Name != "Caddy" {
 		t.Errorf("expected name 'Caddy', got %q", check.Name)
+	}
+}
+
+func TestProxyImageHere(t *testing.T) {
+	t.Chdir(t.TempDir())
+	if got := proxyImageHere(); got != models.DefaultProxyImage {
+		t.Errorf("outside a project = %q", got)
+	}
+	yaml := "project: p\nproxy:\n  image: caddy:2.11.8-alpine\ndependencies:\n  redis:\n    image: redis:7\n"
+	if err := os.WriteFile("raioz.yaml", []byte(yaml), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got := proxyImageHere(); got != "caddy:2.11.8-alpine" {
+		t.Errorf("declared image = %q", got)
 	}
 }
 

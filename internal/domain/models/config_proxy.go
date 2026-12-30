@@ -1,11 +1,19 @@
 package models
 
+// DefaultProxyImage is an exact version so one raioz release runs the same
+// Caddy on every machine. Bump it with a release.
+const DefaultProxyImage = "caddy:2.11.9-alpine"
+
 // ProxyConfig can be a simple bool or a detailed object.
 type ProxyConfig struct {
 	Enabled bool   `yaml:"-"`
 	Mode    string `yaml:"mode,omitempty"`   // since: v0.1.0 — "subdomain" (default) | "path"
 	Domain  string `yaml:"domain,omitempty"` // since: v0.1.0 — custom domain (default: "localhost")
 	TLS     string `yaml:"tls,omitempty"`    // since: v0.1.0 — "mkcert" (default) | "letsencrypt"
+
+	// Image replaces DefaultProxyImage. The proxy is shared by the workspace,
+	// so projects that declare one must agree.
+	Image string `yaml:"image,omitempty"` // since: v0.17.0
 
 	// IP pins the proxy container to a specific address inside the Docker
 	// network. Useful for scripts / /etc/hosts entries that need a stable

@@ -152,7 +152,7 @@ func (uc *UseCase) Execute(ctx context.Context, opts Options) (err error) {
 
 	// A proxy that cannot have its host ports refuses the run here, while
 	// nothing exists yet — no hook has run, no network, no container.
-	if err := uc.proxyPortsPreflight(ctx, deps, opts.RouterOff); err != nil {
+	if err := uc.proxyPreflight(ctx, deps, opts.RouterOff); err != nil {
 		return err
 	}
 

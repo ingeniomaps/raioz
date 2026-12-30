@@ -39,6 +39,7 @@ type ProxyConfig struct {
 	Workspace     string  // non-empty → workspace-shared mode
 	NetworkSubnet string  // CIDR; empty → Docker auto-assigns
 	ContainerIP   string  // empty + NetworkSubnet → derive <base>.1.1
+	Image         string  // empty → a sibling's, else models.DefaultProxyImage
 	Publish       *bool   // nil → default (true); *false → no host binding
 	// Resources caps the proxy container's memory and CPU; nil → no cap.
 	Resources  *models.Resources
@@ -58,6 +59,10 @@ type ProxyManager interface {
 	// else holds. Empty when the proxy does not publish or already runs.
 	// Call after Configure.
 	BusyHostPorts(ctx context.Context) []int
+	// ImageConflict returns the workspace sibling, and its image, that the
+	// running proxy cannot satisfy together with this project's. Empty when
+	// there is none. Call after Configure.
+	ImageConflict(ctx context.Context) (project, image string)
 	// Start starts the proxy container on the given network.
 	Start(ctx context.Context, networkName string) error
 	// Stop stops the proxy container.

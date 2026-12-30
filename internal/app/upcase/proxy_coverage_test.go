@@ -243,6 +243,23 @@ func TestStartProxy_NoProxyConfig(t *testing.T) {
 	}
 }
 
+func TestProxyPreflight_ImageConflict(t *testing.T) {
+	pm := &mocks.MockProxyManager{
+		ImageConflictFunc: func(context.Context) (string, string) { return "shop", "caddy:2.11.8" },
+	}
+	uc := &UseCase{deps: &Dependencies{ProxyManager: pm}}
+	deps := &models.Deps{Proxy: true, ProxyConfig: &models.ProxyConfig{Image: "caddy:2.11.9"}}
+	err := uc.proxyPreflight(context.Background(), deps, false)
+	if err == nil {
+		t.Fatal("two pinned images must refuse the run")
+	}
+	for _, want := range []string{"caddy:2.11.9", "shop", "caddy:2.11.8"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("error does not name %s: %v", want, err)
+		}
+	}
+}
+
 func TestProxyPortsPreflight(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -262,9 +279,9 @@ func TestProxyPortsPreflight(t *testing.T) {
 			uc := &UseCase{deps: &Dependencies{ProxyManager: pm}}
 			deps := &models.Deps{Project: models.Project{Name: "proj"}, Proxy: tt.proxy}
 
-			err := uc.proxyPortsPreflight(context.Background(), deps, false)
+			err := uc.proxyPreflight(context.Background(), deps, false)
 			if (err != nil) != tt.wantErr {
-				t.Fatalf("proxyPortsPreflight error = %v, wantErr %v", err, tt.wantErr)
+				t.Fatalf("proxyPreflight error = %v, wantErr %v", err, tt.wantErr)
 			}
 			if tt.wantErr && !strings.Contains(err.Error(), "80, 443") {
 				t.Errorf("error should name the ports, got %v", err)

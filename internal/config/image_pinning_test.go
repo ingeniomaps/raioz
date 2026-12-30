@@ -95,6 +95,17 @@ func TestImagePinningWarnings_AccumulatesAll(t *testing.T) {
 	}
 }
 
+func TestImagePinningWarnings_Proxy(t *testing.T) {
+	for image, want := range map[string]int{
+		"": 0, "caddy:2.11.9-alpine": 0, "caddy": 1, "caddy:latest": 1,
+	} {
+		cfg := &RaiozConfig{Proxy: &ProxyConfig{Image: image}}
+		if got := imagePinningWarnings(cfg); len(got) != want {
+			t.Errorf("proxy.image %q: %v, want %d warnings", image, got, want)
+		}
+	}
+}
+
 func TestImagePinningWarnings_DeterministicOrder(t *testing.T) {
 	cfg := &RaiozConfig{
 		Deps: map[string]YAMLDependency{

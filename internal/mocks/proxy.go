@@ -15,6 +15,7 @@ var _ interfaces.ProxyManager = (*MockProxyManager)(nil)
 // be observed via individual setter calls.
 type MockProxyManager struct {
 	BusyHostPortsFunc          func(ctx context.Context) []int
+	ImageConflictFunc          func(ctx context.Context) (string, string)
 	StartFunc                  func(ctx context.Context, networkName string) error
 	StopFunc                   func(ctx context.Context) error
 	AddRouteFunc               func(ctx context.Context, route interfaces.ProxyRoute) error
@@ -54,6 +55,14 @@ func (m *MockProxyManager) BusyHostPorts(ctx context.Context) []int {
 		return m.BusyHostPortsFunc(ctx)
 	}
 	return nil
+}
+
+// ImageConflict reports no conflict unless ImageConflictFunc says otherwise.
+func (m *MockProxyManager) ImageConflict(ctx context.Context) (project, image string) {
+	if m.ImageConflictFunc != nil {
+		return m.ImageConflictFunc(ctx)
+	}
+	return "", ""
 }
 
 func (m *MockProxyManager) Start(ctx context.Context, networkName string) error {

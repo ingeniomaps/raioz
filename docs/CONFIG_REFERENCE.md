@@ -497,6 +497,7 @@ proxy:
   tls: mkcert               # "mkcert" (default) or "letsencrypt"
   ip: 172.28.1.1            # pin proxy container IP inside the Docker network
   publish: false            # skip binding host 80/443 (multi-workspace mode)
+  image: caddy:2.11.9-alpine  # Caddy image; default: the version this raioz ships with
 ```
 
 | Field | Type | Default | Description |
@@ -506,6 +507,7 @@ proxy:
 | `tls` | string | `mkcert` | TLS provider: `mkcert` (local) or `letsencrypt`. |
 | `ip` | string | `<subnet>.1.1` when `network.subnet` is set, else Docker-assigned | Pin the Caddy container's IP. Deterministic so scripts and `/etc/hosts` entries stay stable. Requires `network.subnet` — Docker won't honor `--ip` without a user-defined subnet. |
 | `publish` | bool | `true` | Bind host ports 80/443 (default) on `127.0.0.1`; `raioz up --host 0.0.0.0` binds every interface to share the proxy on the local network. Set `false` to reach the proxy only via its container IP — lets multiple workspaces run in parallel without port contention. Requires a deterministic `ip` or `network.subnet`. **Linux-only**; on macOS/Windows, Docker routes through a VM whose bridge IPs aren't reachable from the host. |
+| `image` | string | an exact Caddy version fixed by each raioz release | Image of the proxy container. It must be a Caddy image: raioz writes a Caddyfile and runs `caddy reload` in it. Changing it recreates the proxy on the next `up`. One proxy serves the whole workspace: a project that declares none uses the image a sibling declares, and `up` refuses to start when two running projects declare different ones. An unpinned tag is reported like any other image (ADR-036 H3). |
 | `resources` | object | root `resources`, else no cap | Memory/CPU cap for the proxy container. See [Resource limits](#resource-limits). |
 
 Result: each service gets `https://{service}.{domain}` (e.g., `https://api.acme.localhost`).
