@@ -9,9 +9,11 @@ import (
 	"raioz/internal/docker"
 	"raioz/internal/domain/models"
 	"raioz/internal/errors"
+	"raioz/internal/host"
 	"raioz/internal/i18n"
 	"raioz/internal/logging"
 	"raioz/internal/output"
+	"raioz/internal/state"
 )
 
 // siblingDecisionKind classifies what the up-flow should do with a dep
@@ -169,7 +171,7 @@ func decideModeB(
 		return siblingDecision{}, fmt.Errorf("dep %q: %w", depName, err)
 	}
 
-	active, err := docker.IsProjectActive(ctx, sib.Workspace, sib.Project, sib.ProxyTargets...)
+	active, err := siblingServing(ctx, sib)
 	if err != nil {
 		return siblingDecision{}, fmt.Errorf(
 			"probe sibling for dep %q: %w", depName, err)
@@ -193,6 +195,30 @@ func decideModeB(
 	return siblingDecision{Kind: siblingProceed}, nil
 }
 
+// siblingServing reports whether the sibling has anything up: a container, or
+// a host service, which docker knows nothing about. Mode A keeps the plain
+// container probe: spawning `up` in a sibling that is already up is harmless.
+func siblingServing(ctx context.Context, sib *config.SiblingInfo) (bool, error) {
+	active, err := docker.IsProjectActive(ctx, sib.Workspace, sib.Project, sib.ProxyTargets...)
+	if err != nil || active {
+		return active, err
+	}
+	localState, err := state.LoadLocalState(sib.Dir)
+	if err != nil || localState == nil {
+		return false, nil
+	}
+	for _, pid := range localState.HostPIDs {
+		if pid <= 0 || !isProcessAlive(pid) {
+			continue
+		}
+		// The PID may belong to something else after a reboot.
+		if within, known := host.ProcessRunsIn(pid, sib.Dir); within || !known {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
 // verifySiblingsStillUp re-checks the sibling projects we already decided
 // to defer to (mode A active or mode B skip-deferred). decideSibling runs
 // at the start of up; consumer services start later. Between those two
@@ -201,10 +227,10 @@ func decideModeB(
 // exist. This re-probe closes that TOCTOU window with an actionable
 // error rather than a runtime DNS failure inside the consumer service.
 //
-// The check uses IsProjectActive (same probe decideSibling used) — ADR-008
+// The check uses siblingServing (same probe decideModeB used) — ADR-008
 // requires workspace coherence, so a sibling running in the shared
 // workspace network means it's reachable. We do NOT inspect the network
-// directly; that would not catch any case IsProjectActive misses and
+// directly; that would not catch any case siblingServing misses and
 // would slow the path with an extra docker call per dep.
 //
 // Verdicts that don't defer to a sibling (siblingProceed / siblingSpawnModeA)
@@ -226,9 +252,7 @@ func verifySiblingsStillUp(
 		if metaAlreadyCompleted(v.SiblingInfo.Project) {
 			continue
 		}
-		active, err := docker.IsProjectActive(ctx,
-			v.SiblingInfo.Workspace, v.SiblingInfo.Project,
-			v.SiblingInfo.ProxyTargets...)
+		active, err := siblingServing(ctx, v.SiblingInfo)
 		if err != nil {
 			return fmt.Errorf(
 				"re-probe sibling for dep %q: %w", depName, err)

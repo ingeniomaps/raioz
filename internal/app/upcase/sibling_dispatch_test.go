@@ -4,6 +4,7 @@ import (
 	"context"
 	goerrors "errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -14,6 +15,7 @@ import (
 	errpkg "raioz/internal/errors"
 	"raioz/internal/protocol"
 	rt "raioz/internal/runtime"
+	"raioz/internal/state"
 )
 
 // writeFakeRuntime points runtime.SetBinary at a shell script that
@@ -496,5 +498,41 @@ func TestVerifySiblingsStillUp_SiblingDownReturnsActionableError(t *testing.T) {
 	}
 	if re.Suggestion == "" {
 		t.Error("error must carry an actionable suggestion")
+	}
+}
+
+// A sibling made only of host services has no container to be seen by.
+func TestDecideSibling_ModeB_HostOnlySibling(t *testing.T) {
+	siblingDir := writeSiblingYAML(t,
+		"workspace: hypixo\nproject: auth\nservices:\n  auth:\n    path: .\n")
+	writeFakeRuntime(t, "")
+	cmd := exec.Command("sleep", "30")
+	cmd.Dir = siblingDir
+	if err := cmd.Start(); err != nil {
+		t.Skipf("cannot start a process: %v", err)
+	}
+	t.Cleanup(func() { _ = cmd.Process.Kill(); _ = cmd.Wait() })
+
+	kindWith := func(pid int) siblingDecisionKind {
+		t.Helper()
+		saved := &models.LocalState{Project: "auth"}
+		saved.SetHostPID("auth", pid, "")
+		if err := state.SaveLocalState(siblingDir, saved); err != nil {
+			t.Fatal(err)
+		}
+		got, err := decideSibling(context.Background(), "auth",
+			&models.Infra{Image: "auth", SiblingProject: siblingDir}, "hypixo")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got.Kind
+	}
+	if got := kindWith(cmd.Process.Pid); got != siblingSkipDeferred {
+		t.Errorf("running sibling: kind = %d, want siblingSkipDeferred", got)
+	}
+	if runtime.GOOS == "linux" {
+		if got := kindWith(os.Getpid()); got != siblingProceed {
+			t.Errorf("PID of something else: kind = %d, want siblingProceed", got)
+		}
 	}
 }
