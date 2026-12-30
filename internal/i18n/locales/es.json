@@ -657,6 +657,7 @@
   "warning.dev_save_state_failed": "No se pudo guardar el estado: %s",
   "output.proxy_running": "Proxy: corriendo",
   "output.no_services_found": "No se encontraron servicios",
+  "warning.proxy_route_refresh_failed": "%s arrancó, pero no se pudo actualizar su ruta en el proxy. Ejecuta 'raioz up' para restaurar su URL HTTPS",
   "warning.no_services_to_restart": "El proyecto no tiene servicios para reiniciar",
   "output.restarting_service": "Reiniciando %s...",
   "output.exec_in_dir": "Ejecutando en el directorio del servicio: %s",

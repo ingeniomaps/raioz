@@ -15,6 +15,7 @@ and how is it protected" in 30 seconds.
 | `raioz.root.json` | `<RaiozStateDir>/workspaces/<project>/` | per-project | Drift-detection snapshot of the resolved `Deps` after most recent `up` | ADR-023 |
 | `audit.log` (+ `.1` rotation tail) | `<RaiozStateDir>/` | per-machine, append-only JSONL | Forensic history of lifecycle / dev / sibling / drift events | ADR-020, ADR-022, ADR-027 |
 | `routes/<project>.json` | `<WorkspaceProxyDir>/routes/` | per-project per-workspace | Persisted proxy route entries; merged into the workspace's `Caddyfile` | ADR-005 |
+| `routes.json` | `<RaiozStateDir>/proxies/raioz-<network>/` | per-project, only without a workspace | Routes the project's own `Caddyfile` was rendered from, so `restart` can update one | ADR-005 |
 | `shared-deps.json` | `<RaiozStateDir>/` | per-machine, keyed by workspace→dep | Refcount of which projects consume each shared dependency; gates last-consumer teardown | ADR-050 |
 | `state.json` (GlobalState) | `<RaiozStateDir>/` | per-machine, keyed by project name | Which projects are up, with each one's services, mode, image and version. Read by `raioz list` | ADR-011 |
 | `cert.pem` + `cert-key.pem` | `~/.raioz/certs/<domain>/` | per-domain (machine) | mkcert-issued local TLS cert + private key | ADR-003 |
@@ -44,6 +45,7 @@ reads it later"):
 └── proxies/
     └── <workspace>/                   ← or raioz-<network> without a workspace
         ├── Caddyfile                  ← regenerated each Reload
+        ├── routes.json                ← routes of a project without a workspace
         └── routes/
             └── <project>.json         ← one persisted route block per project
 
@@ -77,6 +79,8 @@ below.
 | `raioz.root.json` | `internal/root/root.go::Save` | `raioz up` (`upcase.saveState`) — once per up, after services + infra are tracked |
 | `audit.log` | `internal/audit/audit.go::Log` / `LogWithContext` | every event in the OBSERVABILITY.md matrix that's currently emitted (lifecycle up/down/restart, dev promote/revert, sibling deferred, drift, conflict resolved, service assisted) |
 | `routes/<project>.json` | `internal/proxy/routes_persist.go::SaveProjectRoutes` | `raioz up`'s `startProxy` after `AddRoute` for every service |
+| `routes/<project>.json`, `routes.json` | `internal/proxy/retarget.go::RetargetRoute` | `raioz restart` and watch rebuilds, only when the restarted service listens somewhere else |
+| `routes.json` | `internal/proxy/caddyfile.go::generateCaddyfile` | with every per-project `Caddyfile` |
 | `shared-deps.json` | `internal/refcount/refcount.go::AddRef` | `raioz up`'s `registerSharedDepRefs` — one ref per dispatched shared dep |
 | `state.json` | `internal/state/global.go::UpdateProjectState` | `raioz up`'s `updateGlobalState` — best-effort, once per up |
 | `Caddyfile` | `internal/proxy/caddyfile.go::generateCaddyfile` | indirect — every `Reload` and the first `Start` |
@@ -97,6 +101,7 @@ nobody was writing sat there holding a stale successful startup.
 | `raioz.root.json` | `internal/root/root.go::Delete` | `raioz down` (orchestrated) when `len(leftovers) == 0` per ADR-023 | Selective down does NOT delete it (only a subset was torn down) |
 | `audit.log` | `internal/audit/audit.go::rotateIfOverCap` | size > 10 MiB → renamed to `audit.log.1` (overwriting any prior `.1`) | Never deleted outright; tail is recoverable |
 | `routes/<project>.json` | `internal/proxy/routes_persist.go::RemoveProjectRoutes` | `raioz down`'s `stopProxy` | Last project out of the workspace also stops the Caddy container itself (ADR-005) |
+| `routes.json` | `internal/app/down_proxy.go::cleanProxyDirOnDisk` | `raioz down` | Goes with the whole per-project proxy dir |
 | `shared-deps.json` | `internal/refcount/refcount.go::DropRef` (`save` removes the file when empty) | `raioz down` drops the leaving project's ref; the file is deleted once no workspace has any ref left | A shared dep is torn down only when its ref set empties (ADR-050) |
 | `state.json` entry | `internal/state/global.go::RemoveProject` | `raioz down` (orchestrated) when `len(leftovers) == 0`, alongside `raioz.root.json`; and `raioz clean --all`'s `pruneStaleProjectStates` for every project whose liveness probe says it is not running | Until 2026-09 nothing deleted these: the map grew one entry per project ever started and kept it after the directory was gone (81 on the maintainer's machine). The prune keeps any entry whose probe *fails* — an unreachable daemon must not read as a deleted project |
 | `Caddyfile` | regenerated, not deleted | every `Reload` — old content overwritten | If the last project leaves the workspace the file remains until the workspace dir is cleaned manually |

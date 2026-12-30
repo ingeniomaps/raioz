@@ -66,6 +66,10 @@ type ProxyManager interface {
 	AddRoute(ctx context.Context, route ProxyRoute) error
 	// RemoveRoute removes a route for a service.
 	RemoveRoute(ctx context.Context, serviceName string) error
+	// RetargetRoute points a route already being served at a new upstream
+	// and reloads, leaving every other route as `up` wrote it. A no-op when
+	// the service has no route or nothing changed. Call after Configure.
+	RetargetRoute(ctx context.Context, networkName, service, target string, port int) error
 	// GetURL returns the HTTPS URL for a service (e.g., "https://api.localhost").
 	GetURL(serviceName string) string
 	// Reload regenerates the proxy config and applies it without downtime.

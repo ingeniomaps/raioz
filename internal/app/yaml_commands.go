@@ -121,6 +121,9 @@ func (uc *RestartUseCase) RestartYAML(
 				output.PrintProgressError(name + ": " + recreateErr.Error())
 				failed = append(failed, name)
 			} else {
+				projectDir, _ := filepath.Abs(filepath.Dir(proj.ConfigPath))
+				upcase.RefreshProxyRoute(
+					ctx, uc.deps.ProxyManager, containerLookup(), proj.Deps, projectDir, name, 0)
 				output.PrintProgressDone(name)
 			}
 			continue

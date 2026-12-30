@@ -110,6 +110,9 @@ func (m *Manager) generateCaddyfile() (string, error) {
 	if err := os.WriteFile(path, []byte(b.String()), 0644); err != nil {
 		return "", fmt.Errorf("failed to write Caddyfile: %w", err)
 	}
+	if !m.isWorkspaceShared() {
+		m.saveOwnRoutes(dir, sortedRoutes(m.snapshotRoutes()))
+	}
 
 	return path, nil
 }

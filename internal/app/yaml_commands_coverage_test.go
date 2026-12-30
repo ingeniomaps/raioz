@@ -399,6 +399,9 @@ func (m *mockProxyManager) AddRoute(ctx context.Context, route interfaces.ProxyR
 func (m *mockProxyManager) RemoveRoute(ctx context.Context, serviceName string) error {
 	return nil
 }
+func (m *mockProxyManager) RetargetRoute(context.Context, string, string, string, int) error {
+	return nil
+}
 func (m *mockProxyManager) GetURL(serviceName string) string { return "" }
 func (m *mockProxyManager) Reload(ctx context.Context) error {
 	if m.reloadFunc != nil {

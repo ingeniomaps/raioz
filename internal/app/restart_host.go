@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"path/filepath"
+	"strconv"
 
 	"raioz/internal/app/upcase"
 	"raioz/internal/config"
@@ -121,6 +122,10 @@ func (uc *RestartUseCase) restartHostService(
 		logging.WarnWithContext(ctx, "Failed to persist new PID",
 			"service", name, "error", err.Error())
 	}
+	// PORT is what the process was told to bind; an edited `port:` moves it.
+	port, _ := strconv.Atoi(svcCtx.EnvVars["PORT"])
+	upcase.RefreshProxyRoute(
+		ctx, uc.deps.ProxyManager, containerLookup(), proj.Deps, projectDir, name, port)
 	return nil
 }
 

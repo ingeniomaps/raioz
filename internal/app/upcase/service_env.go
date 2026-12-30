@@ -50,26 +50,35 @@ func ComputedServiceEnv(
 	projectDir string,
 	name string,
 ) map[string]string {
-	detections := BuildDetectionMap(deps)
+	detections, portAllocs := liveDetections(ctx, deps, projectDir)
 	detection, ok := detections[name]
 	if !ok {
 		return nil
 	}
+	endpoints := buildEndpoints(ctx, lookup, deps, detections, portAllocs)
+	return computedServiceEnv(dm, name, detection, endpoints, deps.Proxy, portAllocs)
+}
+
+// liveDetections repeats, from the config alone, the detection and port
+// allocation `up` ran, keeping the ports running services already hold.
+func liveDetections(
+	ctx context.Context, deps *models.Deps, projectDir string,
+) (DetectionMap, *PortAllocResult) {
+	detections := BuildDetectionMap(deps)
 	inferDepExpose(ctx, deps)
 	portAllocs, err := AllocateHostPortsOwned(deps, detections, runningHostPorts(projectDir))
 	if err != nil {
 		// Discovery still works without the allocation; only PORT and the
 		// published dep ports are lost.
-		logging.WarnWithContext(ctx, "Port allocation failed while recomputing service env",
-			"service", name, "error", err.Error())
+		logging.WarnWithContext(ctx, "Port allocation failed while recomputing the running project",
+			"error", err.Error())
 		portAllocs = nil
 	}
 	if portAllocs != nil {
 		reuseRunningDepHostPorts(ctx, deps, portAllocs)
 	}
 	applyPortAllocs(detections, portAllocs)
-	endpoints := buildEndpoints(ctx, lookup, deps, detections, portAllocs)
-	return computedServiceEnv(dm, name, detection, endpoints, deps.Proxy, portAllocs)
+	return detections, portAllocs
 }
 
 // applyPortAllocs copies the allocator's picks onto the detections, which
