@@ -44,6 +44,8 @@ func ResolveServiceDetection(svc Service, path string) models.DetectResult {
 			result.StartCommand = ""
 			result.DevCommand = ""
 			result.HasHotReload = false
+			result.Port = 0
+			result.ExposedPort = 0
 			detect.InferCommandsForRuntime(&result, path, declared)
 		}
 		result.Runtime = declared

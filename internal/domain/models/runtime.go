@@ -70,6 +70,7 @@ type DetectResult struct {
 	DevCommand   string   // Inferred dev command if different from start
 	HasHotReload bool     // True if the runtime has built-in hot-reload
 	Port         int      // Inferred port (0 if unknown)
+	ExposedPort  int      // Port the Dockerfile EXPOSEs (0 if none is written there)
 	Files        []string // Notable files found during detection
 }
 
