@@ -120,6 +120,15 @@ type proxyHostConfig struct {
 
 type proxyNetwork struct {
 	IPAMConfig *struct{ IPv4Address string }
+	Aliases    []string
+}
+
+// pinnedIP is the address the container asked for; empty = Docker chose it.
+func (n proxyNetwork) pinnedIP() string {
+	if n.IPAMConfig == nil {
+		return ""
+	}
+	return n.IPAMConfig.IPv4Address
 }
 
 // keepSharedSettings carries the running proxy's host binding, pinned IP and
@@ -148,8 +157,8 @@ func (m *Manager) keepSharedSettings(ctx context.Context, containerName string) 
 	if m.publish {
 		m.bindHost = bindings[0].HostIp
 	}
-	if n := networks[m.networkName]; n.IPAMConfig != nil {
-		m.keptIP = n.IPAMConfig.IPv4Address
+	if ip := networks[m.networkName].pinnedIP(); ip != "" {
+		m.keptIP = ip
 	}
 	if m.resources.IsZero() && (host.Memory > 0 || host.NanoCpus > 0) {
 		m.resources = &models.Resources{CPUs: float64(host.NanoCpus) / 1e9}
@@ -157,28 +166,4 @@ func (m *Manager) keepSharedSettings(ctx context.Context, containerName string) 
 			m.resources.Memory = strconv.FormatInt(host.Memory, 10)
 		}
 	}
-}
-
-// networkAliases returns every hostname the proxy answers for, siblings
-// included, so containers keep resolving them after a recreate.
-func (m *Manager) networkAliases() []string {
-	seen := make(map[string]bool)
-	var out []string
-	add := func(hosts []string) {
-		for _, h := range hosts {
-			if h != "" && !seen[h] {
-				seen[h] = true
-				out = append(out, h)
-			}
-		}
-	}
-	for _, r := range sortedRoutes(m.snapshotRoutes()) {
-		add(routeHostnames(r, m.domain))
-	}
-	for _, pp := range m.siblingProjects() {
-		for _, r := range pp.Routes {
-			add(routeHostnames(r, pp.Domain))
-		}
-	}
-	return out
 }

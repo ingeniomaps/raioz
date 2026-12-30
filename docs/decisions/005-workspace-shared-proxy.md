@@ -170,6 +170,13 @@ The new image is pulled before the old container is removed, and when
 siblings use the proxy the new one keeps its host binding, IP, resource
 cap and every sibling's network aliases.
 
+A project that joins a running proxy brings hostnames the container does
+not answer for on the Docker network, and Docker sets aliases only on
+connect. `up` disconnects and reconnects the proxy with the full set:
+measured at ~0.6 s of cut against ~2.7 s for a new container, with
+published ports and IP kept. It happens only when a hostname is missing,
+and a failed reconnect falls back to a new container.
+
 ## Consequences
 
 ### Positive

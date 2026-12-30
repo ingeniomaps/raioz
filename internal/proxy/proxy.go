@@ -140,9 +140,13 @@ func (m *Manager) Start(ctx context.Context, networkName string) error {
 		certOutdated := m.tlsMode == "mkcert" && m.certsDir != "" &&
 			!m.mountedCertCovers(ctx, containerName, wantSANs)
 		if !certOutdated && !m.runsOtherImage(ctx, containerName, image) {
-			logging.InfoWithContext(ctx, "Proxy already running", "container", containerName)
-			m.updateResourceLimits(ctx, containerName)
-			return m.Reload(ctx)
+			err := m.syncNetworkAliases(ctx, containerName)
+			if err == nil {
+				logging.InfoWithContext(ctx, "Proxy already running", "container", containerName)
+				m.updateResourceLimits(ctx, containerName)
+				return m.Reload(ctx)
+			}
+			logging.WarnWithContext(ctx, "Proxy lost its network", "error", err.Error())
 		}
 		logging.InfoWithContext(ctx, "Recreating proxy",
 			"container", containerName, "image", image, "certOutdated", certOutdated)
