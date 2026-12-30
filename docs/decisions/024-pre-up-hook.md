@@ -49,11 +49,15 @@ preUp: make createdb                  # after deps, before services
 post:  rm -f .env.*.tmp               # after services (current)
 ```
 
-Both `pre:` and `preUp:` accept the same string-or-list form,
-joined with ` && ` for the bridge (`internal/config/yaml_bridge.go`).
-Both bridge into `models.Deps` as plain `string` fields
-(`PreHook` / `PreUpHook`). Both run via the same
-`sh -c <cmd>`-per-command loop in `internal/app/upcase/hooks.go`.
+Both `pre:` and `preUp:` accept the same string-or-list form and
+bridge into `models.Deps` as a list (`models.HookCommands`). Both run
+via the same `sh -c <entry>`-per-entry loop in
+`internal/app/upcase/hooks.go`.
+
+*Amended 2026-12-29:* the list used to travel joined with ` && ` and
+was split back before running, which also cut the `&&` a user had
+written and ran each half in a different shell. Entries now stay
+separate end to end and are never split.
 
 ### Failure semantics
 
@@ -102,12 +106,12 @@ and surfaced in the `PreUpHookFailed` error's suggestion block.
 
 Landed in this commit:
 
-- `internal/domain/models/config_deps.go`: `PreUpHook string` added
+- `internal/domain/models/config_deps.go`: `PreUpHook` added
   to `Deps`.
 - `internal/config/yaml_types.go`: `PreUp YAMLStringOrSlice` added
   to `RaiozConfig` with `since: v0.5.0` marker.
-- `internal/config/yaml_bridge.go`: bridge joins `cfg.PreUp` with
-  ` && ` into `deps.PreUpHook`.
+- `internal/config/yaml_bridge.go`: bridge copies `cfg.PreUp`
+  into `deps.PreUpHook`.
 - `internal/config/{filter,ignore_filter,deps}.go`: PreUpHook
   propagated through all four `Deps{}` clone sites (ADR-006).
 - `internal/app/upcase/hooks.go`: `preUpHookExec` mirrors

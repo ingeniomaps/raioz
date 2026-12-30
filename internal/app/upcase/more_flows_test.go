@@ -74,7 +74,7 @@ func TestPreHookExecEmpty(t *testing.T) {
 func TestPreHookExecSuccess(t *testing.T) {
 	initI18nUp(t)
 	uc := NewUseCase(&Dependencies{})
-	deps := &models.Deps{PreHook: "true"}
+	deps := &models.Deps{PreHook: models.HookCommands{"true"}}
 	err := uc.preHookExec(context.Background(), deps, t.TempDir())
 	if err != nil {
 		t.Errorf("true should succeed, got %v", err)
@@ -84,20 +84,47 @@ func TestPreHookExecSuccess(t *testing.T) {
 func TestPreHookExecFails(t *testing.T) {
 	initI18nUp(t)
 	uc := NewUseCase(&Dependencies{})
-	deps := &models.Deps{PreHook: "false"}
+	deps := &models.Deps{PreHook: models.HookCommands{"false"}}
 	err := uc.preHookExec(context.Background(), deps, t.TempDir())
 	if err == nil {
 		t.Error("false should fail")
 	}
 }
 
-func TestPreHookExecChain(t *testing.T) {
-	initI18nUp(t)
-	uc := NewUseCase(&Dependencies{})
-	deps := &models.Deps{PreHook: "true && true"}
-	err := uc.preHookExec(context.Background(), deps, t.TempDir())
-	if err != nil {
-		t.Errorf("chain should succeed, got %v", err)
+// Whatever `sh -c` accepts, a hook does: nothing in the text is split.
+func TestRunHookCommands(t *testing.T) {
+	tests := []struct {
+		name     string
+		commands models.HookCommands
+		failed   string // "" when the hook must pass
+	}{
+		{"cd reaches what follows", models.HookCommands{"cd sub && test -f marker"}, ""},
+		{"variable reaches what follows", models.HookCommands{`V=1 && test "$V" = 1`}, ""},
+		{"group", models.HookCommands{"{ true && false; } || true"}, ""},
+		{"quoted &&", models.HookCommands{`test "a && b" = 'a && b'`}, ""},
+		{"multi-line", models.HookCommands{"cd sub\ntest -f marker"}, ""},
+		{"each entry starts over", models.HookCommands{"cd sub", "test -d sub"}, ""},
+		{"blank entries are skipped", models.HookCommands{"", "  "}, ""},
+		{"first failure stops the list", models.HookCommands{"false", "touch ran"}, "false"},
+		{"failure names the whole entry", models.HookCommands{"cd sub && false"}, "cd sub && false"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := t.TempDir()
+			if err := os.Mkdir(filepath.Join(dir, "sub"), 0o750); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(dir, "sub", "marker"), nil, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			failed, err := runHookCommands(context.Background(), tt.commands, dir)
+			if failed != tt.failed || (err != nil) != (tt.failed != "") {
+				t.Errorf("failed = %q, err = %v; want %q", failed, err, tt.failed)
+			}
+			if _, err := os.Stat(filepath.Join(dir, "ran")); err == nil {
+				t.Error("an entry ran after the one that failed")
+			}
+		})
 	}
 }
 
@@ -116,7 +143,7 @@ func TestPreUpHookExec(t *testing.T) {
 	t.Run("success returns nil", func(t *testing.T) {
 		if err := uc.preUpHookExec(
 			context.Background(),
-			&models.Deps{PreUpHook: "true"},
+			&models.Deps{PreUpHook: models.HookCommands{"true"}},
 			t.TempDir(),
 		); err != nil {
 			t.Errorf("true exit returned %v", err)
@@ -126,7 +153,7 @@ func TestPreUpHookExec(t *testing.T) {
 	t.Run("failure aborts", func(t *testing.T) {
 		err := uc.preUpHookExec(
 			context.Background(),
-			&models.Deps{PreUpHook: "false"},
+			&models.Deps{PreUpHook: models.HookCommands{"false"}},
 			t.TempDir(),
 		)
 		if err == nil {
@@ -137,7 +164,7 @@ func TestPreUpHookExec(t *testing.T) {
 	t.Run("chain runs both commands", func(t *testing.T) {
 		if err := uc.preUpHookExec(
 			context.Background(),
-			&models.Deps{PreUpHook: "true && true"},
+			&models.Deps{PreUpHook: models.HookCommands{"true", "true"}},
 			t.TempDir(),
 		); err != nil {
 			t.Errorf("chain returned %v", err)
@@ -156,14 +183,14 @@ func TestPostHookExecSuccess(t *testing.T) {
 	initI18nUp(t)
 	uc := NewUseCase(&Dependencies{})
 	// Post-hook errors are swallowed
-	uc.postHookExec(context.Background(), &models.Deps{PostHook: "true"}, t.TempDir())
+	uc.postHookExec(context.Background(), &models.Deps{PostHook: models.HookCommands{"true"}}, t.TempDir())
 }
 
 func TestPostHookExecFailureSwallowed(t *testing.T) {
 	initI18nUp(t)
 	uc := NewUseCase(&Dependencies{})
 	// Post-hook errors are swallowed — no error should be returned
-	uc.postHookExec(context.Background(), &models.Deps{PostHook: "false"}, t.TempDir())
+	uc.postHookExec(context.Background(), &models.Deps{PostHook: models.HookCommands{"false"}}, t.TempDir())
 }
 
 // --- checkInfraHealth ---------------------------------------------------------

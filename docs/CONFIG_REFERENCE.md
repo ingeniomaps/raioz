@@ -762,6 +762,11 @@ post:
   - echo "Ready"
 ```
 
+Each entry runs whole, in its own `sh -c` from the project directory, so
+`cd sub && ./build.sh`, a variable or a `{ …; }` group work as they do in a
+terminal. Nothing carries over from one entry to the next: a `cd` in the
+first does not move the second. The first entry that fails stops the list.
+
 > **Path safety (ADR-036 H2):** when a hook entry is path-shaped
 > (first token starts with `./`/`../`/`/`), the path must resolve
 > inside the project. Bare commands (`make build`,

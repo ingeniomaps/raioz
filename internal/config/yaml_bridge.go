@@ -72,15 +72,9 @@ func YAMLToDeps(cfg *RaiozConfig) (*Deps, error) {
 	}
 
 	// Convert pre / preUp / post hooks
-	if len(cfg.Pre) > 0 {
-		deps.PreHook = strings.Join(cfg.Pre, " && ")
-	}
-	if len(cfg.PreUp) > 0 {
-		deps.PreUpHook = strings.Join(cfg.PreUp, " && ")
-	}
-	if len(cfg.Post) > 0 {
-		deps.PostHook = strings.Join(cfg.Post, " && ")
-	}
+	deps.PreHook = []string(cfg.Pre)
+	deps.PreUpHook = []string(cfg.PreUp)
+	deps.PostHook = []string(cfg.Post)
 
 	// Network config. Precedence: user-declared > workspace-derived > project-derived.
 	// Only promote to IsObject=true when the user actually asked for a subnet —
