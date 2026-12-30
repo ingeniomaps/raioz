@@ -90,7 +90,8 @@ func ensureImage(ctx context.Context, image string) error {
 		return nil
 	}
 	logging.InfoWithContext(ctx, "Pulling proxy image", "image", image)
-	if out, err := exec.CommandContext(ctx, runtime.Binary(), "pull", image).CombinedOutput(); err != nil {
+	out, err := exec.CommandContext(ctx, runtime.Binary(), "pull", runtime.PullRef(image)).CombinedOutput()
+	if err != nil {
 		return fmt.Errorf("failed to pull proxy image %s: %w\n%s", image, err, string(out))
 	}
 	return nil

@@ -4,7 +4,6 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -17,32 +16,17 @@ import (
 	"raioz/internal/runtime"
 )
 
-// NetworkInfo contains information about a Docker network
-type NetworkInfo struct {
-	Name      string
-	Driver    string
-	Scope     string
-	External  bool
-	CreatedBy string
-}
-
 // EnsureNetworkWithConfigAndContext ensures that a Docker network exists,
 // creating it if necessary, with context support.
 // If askConfirmation is true, prompts the user before creating the network.
 func EnsureNetworkWithConfigAndContext(ctx context.Context, config NetworkConfig, askConfirmation bool) error {
 	// Check if network exists
-	exists, info, err := NetworkExistsWithContext(ctx, config.Name)
+	exists, err := NetworkExistsWithContext(ctx, config.Name)
 	if err != nil {
 		return fmt.Errorf("failed to check network existence: %w", err)
 	}
 
 	if exists {
-		// Network exists, verify it's suitable
-		if info.External && info.Scope == "local" {
-			// External network that exists - perfect
-			return nil
-		}
-		// Network exists but might not be external, that's ok for reuse
 		// If subnet was specified but network exists, we don't modify it (as per requirements)
 		return nil
 	}
@@ -80,50 +64,28 @@ func askNetworkCreationConfirmation(config NetworkConfig) (bool, error) {
 	return response == "yes" || response == "y", nil
 }
 
-// NetworkExistsWithContext checks if a Docker network exists and returns its info with context support
-func NetworkExistsWithContext(ctx context.Context, name string) (bool, *NetworkInfo, error) {
+// NetworkExistsWithContext checks if a Docker network exists with context support
+func NetworkExistsWithContext(ctx context.Context, name string) (bool, error) {
 	// Create context with timeout
 	timeoutCtx, cancel := exectimeout.WithTimeoutFromContext(ctx, exectimeout.DockerNetworkTimeout)
 	defer cancel()
 
-	format := "{{.Name}}|{{.Driver}}|{{.Scope}}|{{.Options}}"
-	cmd := exec.CommandContext(timeoutCtx, runtime.Binary(), "network", "inspect", name, "--format", format)
-	output, err := cmd.Output()
+	cmd := exec.CommandContext(timeoutCtx, runtime.Binary(), "network", "inspect", name)
+	_, err := cmd.Output()
 
 	if err != nil {
 		// Network doesn't exist
-		var exitError *exec.ExitError
-		if errors.As(err, &exitError) && exitError.ExitCode() == 1 {
+		if isNotFound(err) {
 			// Network not found
-			return false, nil, nil
+			return false, nil
 		}
 		if exectimeout.IsTimeoutError(timeoutCtx, err) {
-			return false, nil, fmt.Errorf("network inspect timed out after %v", exectimeout.DockerNetworkTimeout)
+			return false, fmt.Errorf("network inspect timed out after %v", exectimeout.DockerNetworkTimeout)
 		}
-		return false, nil, fmt.Errorf("failed to inspect network: %w", err)
+		return false, fmt.Errorf("failed to inspect network: %w", err)
 	}
 
-	// Parse output
-	parts := strings.Split(strings.TrimSpace(string(output)), "|")
-	if len(parts) < 3 {
-		return false, nil, fmt.Errorf("unexpected network inspect output format")
-	}
-
-	info := &NetworkInfo{
-		Name:   parts[0],
-		Driver: parts[1],
-		Scope:  parts[2],
-	}
-
-	// Check if it's external (created outside of compose)
-	// Networks created by docker compose have labels, external networks don't
-	if len(parts) >= 4 && strings.Contains(parts[3], "com.docker.compose") {
-		info.External = false
-	} else {
-		info.External = true
-	}
-
-	return true, info, nil
+	return true, nil
 }
 
 // NetworkConfig contains network creation parameters
@@ -189,8 +151,7 @@ func IsNetworkInUseWithContext(ctx context.Context, name string) (bool, error) {
 	output, err := cmd.Output()
 	if err != nil {
 		// If network doesn't exist, it's not in use
-		var exitError *exec.ExitError
-		if errors.As(err, &exitError) && exitError.ExitCode() == 1 {
+		if isNotFound(err) {
 			return false, nil
 		}
 		if exectimeout.IsTimeoutError(timeoutCtx, err) {

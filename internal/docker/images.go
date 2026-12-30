@@ -3,7 +3,6 @@ package docker
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -27,11 +26,10 @@ func ImageExistsWithContext(ctx context.Context, image string) (bool, error) {
 	defer cancel()
 
 	cmd := exec.CommandContext(timeoutCtx, runtime.Binary(), "image", "inspect", image)
-	err := cmd.Run()
+	_, err := cmd.Output()
 
 	if err != nil {
-		var exitError *exec.ExitError
-		if errors.As(err, &exitError) && exitError.ExitCode() == 1 {
+		if isNotFound(err) {
 			// Image not found
 			return false, nil
 		}
@@ -55,7 +53,7 @@ func PullImageWithContext(ctx context.Context, image string) error {
 		timeoutCtx, cancel := exectimeout.WithTimeoutFromContext(ctx, exectimeout.DockerPullTimeout)
 		defer cancel()
 
-		cmd := exec.CommandContext(timeoutCtx, runtime.Binary(), "pull", image)
+		cmd := exec.CommandContext(timeoutCtx, runtime.Binary(), "pull", runtime.PullRef(image))
 		cmd.Stdout = os.Stdout
 		cmd.Stderr = os.Stderr
 

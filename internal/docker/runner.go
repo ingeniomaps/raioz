@@ -280,7 +280,7 @@ func StopContainerWithContext(ctx context.Context, containerName string) error {
 	cmd := exec.CommandContext(ctx, runtime.Binary(), "stop", containerName)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
-		if strings.Contains(string(out), "No such container") || strings.Contains(string(out), "is not running") {
+		if saysNotFound(string(out)) || strings.Contains(string(out), "is not running") {
 			return nil
 		}
 		return fmt.Errorf("docker stop %s: %w", containerName, err)

@@ -63,6 +63,23 @@ proxy paths that previously injected the alias unconditionally:
 Issue 021 added the compose runner injection; ADR-046 makes it
 runtime-aware along with the other three.
 
+### Differences handled where they occur
+
+Not flags, so not capabilities. Verified against podman 5.7:
+
+- A missing object exits 125 (docker: 1) — `docker.isNotFound` reads the
+  message.
+- `podman ps` has no `publish` filter — `docker.IdentifyPortOccupant` falls
+  back to the Ports column.
+- `podman pull` refuses a short image name — `runtime.PullRef` spells out
+  Docker Hub.
+- `network inspect` has no `.Scope` and `info` no `.ServerVersion` — neither
+  is asked for.
+
+`podman compose` needs the podman API socket (`systemctl --user start
+podman.socket`) when it delegates to Docker Compose. Rootless podman cannot
+bind 80/443 unless `net.ipv4.ip_unprivileged_port_start` allows it.
+
 ## What's deferred
 
 - **Version detection.** Parse `<binary> --version` and refine the

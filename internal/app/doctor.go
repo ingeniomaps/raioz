@@ -98,12 +98,12 @@ func (uc *DoctorUseCase) Execute(ctx context.Context) error {
 func (uc *DoctorUseCase) checkDocker(ctx context.Context) DoctorCheck {
 	name := "Docker"
 
-	_, err := exec.LookPath("docker")
+	_, err := exec.LookPath(runtime.Binary())
 	if err != nil {
 		return DoctorCheck{Name: name, Status: "error", Message: i18n.T("doctor.docker_not_installed")}
 	}
 
-	out, err := exec.CommandContext(ctx, runtime.Binary(), "info", "--format", "{{.ServerVersion}}").Output()
+	out, err := exec.CommandContext(ctx, runtime.Binary(), "version", "--format", "{{.Server.Version}}").Output()
 	if err != nil {
 		return DoctorCheck{Name: name, Status: "error", Message: i18n.T("doctor.docker_not_running")}
 	}
