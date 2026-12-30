@@ -256,7 +256,7 @@ func buildEndpoints(
 			if alloc, ok := portAllocs.Deps[name]; ok && len(alloc.Mappings) > 0 {
 				first := alloc.Mappings[0]
 				ep.Port = first.ContainerPort
-				ep.HostPort = first.HostPort
+				ep.HostPort = servedHostPort(ctx, deps, name, first)
 			}
 		}
 

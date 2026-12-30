@@ -70,6 +70,7 @@ type DepPortAllocation struct {
 type DepPortMapping struct {
 	HostPort      int
 	ContainerPort int
+	Pinned        bool // host port written in the config, never rewritten
 }
 
 // PortAllocResult is what AllocateHostPorts returns. Services carries the

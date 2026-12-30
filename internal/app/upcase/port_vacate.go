@@ -118,3 +118,18 @@ func heldByMovingService(c PortBindConflict, projectDir string, result *PortAllo
 	}
 	return false
 }
+
+// servedHostPort returns the host port a dependency answers on. A shared one
+// that another project keeps on its own configuration may not be on the port
+// declared here, and a caller needs the one that works.
+func servedHostPort(ctx context.Context, deps *models.Deps, name string, m DepPortMapping) int {
+	entry, ok := deps.Infra[name]
+	if !ok || entry.Inline == nil || !naming.IsSharedDep(entry.Inline.Name) {
+		return m.HostPort
+	}
+	container := naming.DepContainer(deps.Project.Name, name, entry.Inline.Name)
+	if live, err := publishedHostPortFn(ctx, container, m.ContainerPort); err == nil && live > 0 {
+		return live
+	}
+	return m.HostPort
+}

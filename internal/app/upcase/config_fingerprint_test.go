@@ -223,3 +223,28 @@ func TestKeepsDevOverride(t *testing.T) {
 		t.Error("a dependency that is not running cannot be kept")
 	}
 }
+
+// A shared dependency kept on another project's configuration answers on that
+// project's port, whatever this one declares.
+func TestServedHostPort(t *testing.T) {
+	stubPublishedHostPort(t, map[string]int{"shared-redis": 6379})
+	deps, _ := sharedDepResult(true, 6380)
+	m := DepPortMapping{HostPort: 6380, ContainerPort: 6379}
+	if got := servedHostPort(context.Background(), deps, "redis", m); got != 6379 {
+		t.Errorf("shared dependency: port = %d, want the live 6379", got)
+	}
+	stubPublishedHostPort(t, map[string]int{})
+	if got := servedHostPort(context.Background(), deps, "redis", m); got != 6380 {
+		t.Errorf("not running: port = %d, want the declared 6380", got)
+	}
+}
+
+func TestReuseRunningDepHostPorts_KeepsPinnedLegacyPort(t *testing.T) {
+	stubPublishedHostPort(t, map[string]int{"shared-redis": 6379})
+	deps, result := sharedDepResult(false, 6380)
+	result.Deps["redis"].Mappings[0].Pinned = true
+	reuseRunningDepHostPorts(context.Background(), deps, result)
+	if got := result.Deps["redis"].Mappings[0].HostPort; got != 6380 {
+		t.Errorf("port = %d, want the pinned 6380", got)
+	}
+}
