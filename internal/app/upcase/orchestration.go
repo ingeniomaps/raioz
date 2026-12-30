@@ -260,8 +260,12 @@ func buildEndpoints(
 		// Legacy service docker ports (raioz.json-style config). For new
 		// raioz.yaml services, this path never fires — the allocator is
 		// authoritative for host services.
-		if svc, ok := deps.Services[name]; ok && svc.Docker != nil && len(svc.Docker.Ports) > 0 {
-			ep.Port = parseFirstPort(svc.Docker.Ports[0])
+		if svc, ok := deps.Services[name]; ok {
+			if detection.Runtime == models.RuntimeDockerfile {
+				applyDockerfileServicePort(ctx, &ep, deps.Project.Name, name, svc, detection)
+			} else if svc.Docker != nil && len(svc.Docker.Ports) > 0 {
+				ep.Port = parseFirstPort(svc.Docker.Ports[0])
+			}
 		}
 		// URL scheme + legacy `ports:` fallback for inline infra deps. The
 		// allocator (above) is authoritative for ports it could map.

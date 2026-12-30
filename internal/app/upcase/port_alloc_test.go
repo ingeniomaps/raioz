@@ -28,6 +28,7 @@ func TestMain(m *testing.M) {
 	publishedHostPortFn = func(context.Context, string, int) (int, error) { return 0, nil }
 	// Never ask the machine's docker what an image exposes.
 	imageExposedPortFn = func(context.Context, string) (int, error) { return 0, errors.New("no docker in tests") }
+	imagePickPortFn = func(context.Context, string, int) (int, error) { return 0, errors.New("no docker in tests") }
 	// Nor remove a network from it.
 	removeUnusedNetworksFn = func(context.Context, map[string]string) ([]string, error) { return nil, nil }
 	// Host service logs live under naming.LogDir, which resolves through

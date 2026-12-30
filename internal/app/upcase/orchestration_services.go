@@ -69,6 +69,13 @@ func (uc *UseCase) startServices(ctx context.Context, p startServicesParams) err
 			return errors.ServiceStartFailed(name, string(detection.Runtime), err)
 		}
 
+		// The build may have revealed a port only the image declares; the
+		// services that start after this one are handed it.
+		if ep, ok := p.endpoints[name]; ok && detection.Runtime == models.RuntimeDockerfile {
+			applyDockerfileServicePort(ctx, &ep, p.deps.Project.Name, name, svc, detection)
+			p.endpoints[name] = ep
+		}
+
 		started = append(started, name)
 		output.PrintSuccess(name + " (" + string(detection.Runtime) + ")")
 	}

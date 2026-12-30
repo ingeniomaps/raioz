@@ -83,16 +83,15 @@ func applyPortAllocs(detections DetectionMap, portAllocs *PortAllocResult) {
 		det.Port = alloc.Port
 		detections[name] = det
 	}
-	// For published deps, write the *first* host mapping into detection.Port
-	// so the proxy/discovery path can reach the dependency from the host.
-	// Container→container traffic still uses the DNS name + container port,
-	// handled by the discovery package.
+	// For published deps, the container side of the first mapping: the proxy
+	// reaches them by container name, where the host port does not exist.
+	// buildEndpoints reads the host side from portAllocs.
 	for name, alloc := range portAllocs.Deps {
 		if len(alloc.Mappings) == 0 {
 			continue
 		}
 		det := detections[name]
-		det.Port = alloc.Mappings[0].HostPort
+		det.Port = alloc.Mappings[0].ContainerPort
 		detections[name] = det
 	}
 }

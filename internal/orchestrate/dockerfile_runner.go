@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strings"
 
+	"raioz/internal/docker"
 	"raioz/internal/domain/interfaces"
 	"raioz/internal/domain/models"
 	"raioz/internal/logging"
@@ -63,6 +64,7 @@ func (r *DockerfileRunner) Start(ctx context.Context, svc interfaces.ServiceCont
 	if output, err := buildCmd.CombinedOutput(); err != nil {
 		return fmt.Errorf("docker build failed: %w\n%s", err, string(output))
 	}
+	docker.ForgetImageExposedPort(imageName)
 
 	// Prepare run args
 	args := []string{"run", "-d",

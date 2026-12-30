@@ -404,6 +404,24 @@ so explicit `ports:`/`expose:` is only needed for non-standard
 deployments. Lookup runs after deps start (image is local by then) and
 caches per `image:tag` for the process lifetime.
 
+A **service with a Dockerfile** resolves its container port in this order,
+for the proxy route and for the `<NAME>_PORT` / `<NAME>_URL` other services
+receive:
+
+1. The `EXPOSE` of the Dockerfile's final stage (`ARG`/`ENV` defaults are
+   resolved; with several, the lowest TCP port).
+2. The container side of `ports:`.
+3. What the built image exposes, when only its base image declares it.
+4. `port:` — the host side, and the container's too when nothing is exposed.
+5. A guess from `package.json`: a port written in the launch script, else
+   its framework's default.
+
+`proxy.port` overrides all of them for the route. A service that publishes
+no host port gives host callers no `<NAME>_PORT` / `<NAME>_URL`; they reach
+it through `<NAME>_HTTPS_URL`. A service whose port only its base image
+declares must be in the caller's `dependsOn` to be known on the first `up`,
+before that image exists.
+
 ---
 
 ## Multi-repo workspaces

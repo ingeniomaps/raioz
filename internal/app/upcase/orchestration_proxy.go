@@ -266,6 +266,9 @@ func enrichDetectionsWithExposedPorts(
 // tests answer without a docker daemon.
 var imageExposedPortFn = docker.GetImageExposedPort
 
+// imagePickPortFn is its counterpart for an image built from a Dockerfile.
+var imagePickPortFn = docker.PickImageExposedPort
+
 // inferDepExpose fills in `expose:` for a dependency that publishes a port
 // without saying which container port it is. `publish: 6380` on redis
 // means "reach redis on host port 6380": the container side is the port
@@ -335,6 +338,9 @@ func buildProxyRoute(
 			target = naming.Container(deps.Project.Name, name)
 		}
 		port = detection.Port
+		if svc, ok := deps.Services[name]; ok && detection.Runtime == models.RuntimeDockerfile {
+			port = dockerfileContainerPort(ctx, deps.Project.Name, name, svc, *detection)
+		}
 	} else {
 		target = "host.docker.internal"
 		port = detection.Port
@@ -359,7 +365,7 @@ func buildProxyRoute(
 		if entry, ok := deps.Infra[name]; ok && entry.Inline != nil {
 			switch {
 			case len(entry.Inline.Ports) > 0:
-				port = parseFirstPort(entry.Inline.Ports[0])
+				_, port = splitPortSpec(entry.Inline.Ports[0])
 			case len(entry.Inline.Expose) > 0:
 				// `expose:` is documented as "container port this dep
 				// listens on" — the natural proxy target when the user

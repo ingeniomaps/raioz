@@ -74,8 +74,8 @@ func applyInlineDepEndpoint(
 		_, allocated = portAllocs.Deps[name]
 	}
 	if len(entry.Inline.Ports) > 0 && entry.Inline.Publish == nil && !allocated {
-		ep.Port = parseFirstPort(entry.Inline.Ports[0])
-		ep.HostPort = ep.Port
+		ep.HostPort, ep.Port = splitPortSpec(entry.Inline.Ports[0])
+		ep.ContainerOnly = ep.HostPort == 0
 	}
 }
 
