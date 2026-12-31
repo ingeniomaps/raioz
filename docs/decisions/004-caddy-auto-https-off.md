@@ -60,7 +60,7 @@ isn't backed by a publicly resolvable domain.
 `off` disables **both** subsystems, but only the ACME half was ever
 the problem. The redirect half was collateral: `http://<svc>.localhost`
 dead-ended instead of redirecting to `https://`, so the dev had to type
-the scheme by hand (discovered in `conorbi/landing`).
+the scheme by hand (discovered in `initech/landing`).
 
 Caddy has a narrower knob. The four `auto_https` values
 ([documented here](https://caddyserver.com/docs/caddyfile/options)):

@@ -180,8 +180,8 @@ func TestResolveContainer_WorkspaceMode(t *testing.T) {
 
 func TestResolveDepContainer(t *testing.T) {
 	const wsFilter = "com.raioz.managed=true,com.raioz.service=rabbitmq," +
-		"com.raioz.workspace=dropi,com.raioz.kind=dependency"
-	const projFilter = "com.raioz.managed=true,com.raioz.service=rabbitmq,com.raioz.project=dropi"
+		"com.raioz.workspace=storefront,com.raioz.kind=dependency"
+	const projFilter = "com.raioz.managed=true,com.raioz.service=rabbitmq,com.raioz.project=storefront"
 
 	tests := []struct {
 		name      string
@@ -195,22 +195,22 @@ func TestResolveDepContainer(t *testing.T) {
 			// container_name. The overlay stamped no project label, so only
 			// the workspace-scoped retry can find it.
 			name:      "workspace dep with own container_name",
-			workspace: "dropi",
+			workspace: "storefront",
 			lookup:    &stubLookup{labeled: map[string][]string{wsFilter: {"rabbitmq"}}},
 			want:      "rabbitmq",
 		},
 		{
 			name:      "canonical still wins in workspace mode",
-			workspace: "dropi",
+			workspace: "storefront",
 			lookup: &stubLookup{
-				existing: map[string]bool{"dropi-rabbitmq": true},
+				existing: map[string]bool{"storefront-rabbitmq": true},
 				labeled:  map[string][]string{wsFilter: {"rabbitmq"}},
 			},
-			want: "dropi-rabbitmq",
+			want: "storefront-rabbitmq",
 		},
 		{
 			name:      "project label match wins over workspace retry",
-			workspace: "dropi",
+			workspace: "storefront",
 			lookup: &stubLookup{labeled: map[string][]string{
 				projFilter: {"by-project"},
 				wsFilter:   {"by-workspace"},
@@ -226,13 +226,13 @@ func TestResolveDepContainer(t *testing.T) {
 		},
 		{
 			name:      "nothing found in workspace mode",
-			workspace: "dropi",
+			workspace: "storefront",
 			lookup:    &stubLookup{},
 			want:      "",
 		},
 		{
 			name:      "lookup error propagates without retry",
-			workspace: "dropi",
+			workspace: "storefront",
 			lookup: &stubLookup{
 				existsErr: errors.New("docker timeout"),
 				labeled:   map[string][]string{wsFilter: {"rabbitmq"}},
@@ -244,7 +244,7 @@ func TestResolveDepContainer(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			SetPrefix(tc.workspace)
 			t.Cleanup(func() { SetPrefix("") })
-			got, err := ResolveDepContainer(context.Background(), tc.lookup, "dropi", "rabbitmq", "")
+			got, err := ResolveDepContainer(context.Background(), tc.lookup, "storefront", "rabbitmq", "")
 			if (err != nil) != tc.wantErr {
 				t.Fatalf("err = %v, wantErr %v", err, tc.wantErr)
 			}
@@ -256,13 +256,13 @@ func TestResolveDepContainer(t *testing.T) {
 }
 
 func TestResolveDepContainer_NilLookupReturnsCanonical(t *testing.T) {
-	SetPrefix("dropi")
+	SetPrefix("storefront")
 	t.Cleanup(func() { SetPrefix("") })
-	got, err := ResolveDepContainer(context.Background(), nil, "dropi", "rabbitmq", "")
+	got, err := ResolveDepContainer(context.Background(), nil, "storefront", "rabbitmq", "")
 	if err != nil {
 		t.Fatalf("unexpected err: %v", err)
 	}
-	if got != "dropi-rabbitmq" {
+	if got != "storefront-rabbitmq" {
 		t.Errorf("expected canonical when lookup nil, got %q", got)
 	}
 }
@@ -272,14 +272,14 @@ func TestResolveDepContainer_NilLookupReturnsCanonical(t *testing.T) {
 // project label, so only the workspace-scoped lookup finds the name that
 // actually resolves on the network.
 func TestContainerTarget_WorkspaceComposeDep(t *testing.T) {
-	SetPrefix("dropi")
+	SetPrefix("storefront")
 	t.Cleanup(func() { SetPrefix("") })
 
 	const wsFilter = "com.raioz.managed=true,com.raioz.service=rabbitmq," +
-		"com.raioz.workspace=dropi,com.raioz.kind=dependency"
+		"com.raioz.workspace=storefront,com.raioz.kind=dependency"
 	lookup := &stubLookup{labeled: map[string][]string{wsFilter: {"rabbitmq"}}}
 
-	if got := ContainerTarget(context.Background(), lookup, "dropi", "rabbitmq", ""); got != "rabbitmq" {
+	if got := ContainerTarget(context.Background(), lookup, "storefront", "rabbitmq", ""); got != "rabbitmq" {
 		t.Errorf("ContainerTarget = %q, want the live container %q", got, "rabbitmq")
 	}
 }

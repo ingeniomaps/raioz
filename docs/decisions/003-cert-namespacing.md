@@ -11,8 +11,8 @@ proxy domain (`*.localhost` by default; user-overridable via
 `~/.raioz/certs/` and were reused if present.
 
 The bug: a user with a workspace on `acme.localhost` and another
-on `hypixo.dev` ended up serving the `acme.localhost` SAN cert
-for `hypixo.dev` requests because the first cert was reused
+on `globex.dev` ended up serving the `acme.localhost` SAN cert
+for `globex.dev` requests because the first cert was reused
 without checking what it covered. Browsers screamed; raioz
 silently passed it along.
 
@@ -58,8 +58,8 @@ in `internal/proxy/`.
 
 `EnsureCerts(domain)` minted exactly `<domain>` + `*.<domain>` and the
 validation only checked for those two. That breaks an apex hostname
-under a single-label domain — e.g. `conorbi.localhost` (from
-`proxy.domain: localhost` + `hostname: conorbi`). Its only possible
+under a single-label domain — e.g. `initech.localhost` (from
+`proxy.domain: localhost` + `hostname: initech`). Its only possible
 match is `*.localhost`, a wildcard browsers refuse to honor because the
 parent is a single label (mkcert itself warns: "many browsers don't
 support second-level wildcards like *.localhost"). `curl`/OpenSSL accept

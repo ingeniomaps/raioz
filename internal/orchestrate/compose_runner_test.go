@@ -476,9 +476,9 @@ func TestComposeProjectName_PrefixFollowsWorkspace(t *testing.T) {
 		t.Errorf("default prefix: got %q, want raioz-shop-api", got)
 	}
 
-	naming.SetPrefix("conorbi")
+	naming.SetPrefix("initech")
 	t.Cleanup(func() { naming.SetPrefix("") })
-	if got := ComposeProjectName("observability", "grafana"); got != "conorbi-observability-grafana" {
-		t.Errorf("workspace prefix: got %q, want conorbi-observability-grafana", got)
+	if got := ComposeProjectName("observability", "grafana"); got != "initech-observability-grafana" {
+		t.Errorf("workspace prefix: got %q, want initech-observability-grafana", got)
 	}
 }

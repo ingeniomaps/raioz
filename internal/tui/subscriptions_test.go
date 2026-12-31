@@ -28,8 +28,8 @@ func TestParseContainerLine(t *testing.T) {
 			true, "redis", "running", "healthy"},
 		{"exited container", "rzbench-rzb1-api|rzb1|rzbench|api|exited|Exited (1) 3 seconds ago", true, "api", "exited", ""},
 		{"unhealthy", "x|rzb1|rzbench|db|running|Up 1 minute (unhealthy)", true, "db", "running", "unhealthy"},
-		{"another project", "conorbi-account|account|conorbi|account|running|Up 1 hour", false, "", "", ""},
-		{"shared dep of another workspace", "conorbi-pg||conorbi|postgres|running|Up", false, "", "", ""},
+		{"another project", "initech-account|account|initech|account|running|Up 1 hour", false, "", "", ""},
+		{"shared dep of another workspace", "initech-pg||initech|postgres|running|Up", false, "", "", ""},
 		{"no workspace on either side is not a match", "x|||redis|running|Up", false, "", "", ""},
 		{"malformed", "garbage", false, "", "", ""},
 	}

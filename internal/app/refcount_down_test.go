@@ -10,7 +10,7 @@ import (
 // predicate. Sanity-checks the wiring assumption that a workspace makes
 // deps shared.
 func TestIsSharedDep_WorkspaceMakesShared(t *testing.T) {
-	naming.SetPrefix("conorbi")
+	naming.SetPrefix("initech")
 	t.Cleanup(func() { naming.SetPrefix("") })
 	if !naming.IsSharedDep("") {
 		t.Error("with a workspace prefix, an unnamed dep must be shared")

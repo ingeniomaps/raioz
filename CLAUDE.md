@@ -128,7 +128,7 @@ services:                   # what I'm developing (always local)
     command: make start     # user-supplied launch
     stop: make stop
     proxy:                  # override when detection can't see the target
-      target: hypixo-keycloak
+      target: globex-keycloak
       port: 8080
 
 dependencies:               # what I need running (Docker images)

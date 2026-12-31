@@ -6,15 +6,15 @@
 
 version: "1"
 kind: meta
-workspace: oim
+workspace: orders
 
 projects:
   - path: ./api
-    git: git@github.com:cubiko/oim-api.git
+    git: git@github.com:example-org/orders-api.git
     branch: develop
     auth: gh
   - path: ./bff
-    git: https://github.com/cubiko/oim-bff.git
+    git: https://github.com/example-org/orders-bff.git
     auth: inherit
   - path: ./optional-tool
     optional: true

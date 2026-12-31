@@ -652,7 +652,7 @@ services:
     command: make start       # launches its own compose stack
     stop: make stop
     proxy:
-      target: hypixo-keycloak  # container name on the shared network
+      target: globex-keycloak  # container name on the shared network
       port: 8080
   prometheus:
     path: ./prometheus
@@ -859,7 +859,7 @@ production edge is nginx, HAProxy, Traefik, or Envoy rather than Caddy.
 
 ```yaml
 version: "1"
-workspace: hypixo
+workspace: globex
 kind: meta
 
 router:

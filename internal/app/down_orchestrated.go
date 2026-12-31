@@ -296,7 +296,7 @@ func stopExactContainer(ctx context.Context, name string) {
 // stopContainersByPrefix stops and removes raioz-managed containers whose
 // name starts with the given prefix. The name filter is always combined with
 // com.raioz.managed=true so unrelated containers that happen to share a
-// prefix (e.g. a user's own `roax-*` fleet when raioz project is `roa`) are
+// prefix (e.g. a user's own `shopping-*` fleet when raioz project is `shop`) are
 // never touched. Historically this was name-only, which silently killed
 // sibling projects on the same machine.
 func stopContainersByPrefix(ctx context.Context, prefix string) {

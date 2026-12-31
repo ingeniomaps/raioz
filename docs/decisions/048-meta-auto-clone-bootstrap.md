@@ -55,7 +55,7 @@ bootstraps missing sub-projects via `git.EnsureRepo` before the
    ```yaml
    projects:
      - path: ./api
-       git: git@github.com:cubiko/oim-api.git    # required for auto-clone
+       git: git@github.com:example-org/orders-api.git    # required for auto-clone
        branch: develop                             # optional, default = remote HEAD
        auth: gh                                    # optional, default = strict
    ```

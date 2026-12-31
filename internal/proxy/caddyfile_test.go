@@ -41,7 +41,7 @@ func TestGenerateCaddyfileContent_SimpleRoute(t *testing.T) {
 }
 
 // TestGenerateCaddyfileContent_DepHostnameOverride: regression
-// guard for the gouduet/keycloak case — the route emitted by buildProxyRoute
+// guard for the hooli/keycloak case — the route emitted by buildProxyRoute
 // for a dep with `hostname: mail` and `proxy.port: 8025` must produce a
 // Caddyfile that routes https://mail.demo.dev → <container>:8025, not
 // https://mailpit.demo.dev → <container>:1025 (the combined hostname +

@@ -8,16 +8,16 @@ import "testing"
 // while a per-project dep keeps the segment to avoid --remove-orphans
 // sweeping another project's same-named dep.
 func TestDepComposeProjectNameFor(t *testing.T) {
-	SetPrefix("conorbi")
+	SetPrefix("initech")
 	defer SetPrefix("")
 
-	if got := DepComposeProjectNameFor("observability", "cache", true); got != "conorbi-dep-cache" {
-		t.Errorf("shared: got %q, want conorbi-dep-cache", got)
+	if got := DepComposeProjectNameFor("observability", "cache", true); got != "initech-dep-cache" {
+		t.Errorf("shared: got %q, want initech-dep-cache", got)
 	}
-	if got := SharedDepComposeProjectName("cache"); got != "conorbi-dep-cache" {
-		t.Errorf("SharedDepComposeProjectName: got %q, want conorbi-dep-cache", got)
+	if got := SharedDepComposeProjectName("cache"); got != "initech-dep-cache" {
+		t.Errorf("SharedDepComposeProjectName: got %q, want initech-dep-cache", got)
 	}
-	if got := DepComposeProjectNameFor("observability", "cache", false); got != "conorbi-observability-dep-cache" {
-		t.Errorf("per-project: got %q, want conorbi-observability-dep-cache", got)
+	if got := DepComposeProjectNameFor("observability", "cache", false); got != "initech-observability-dep-cache" {
+		t.Errorf("per-project: got %q, want initech-observability-dep-cache", got)
 	}
 }

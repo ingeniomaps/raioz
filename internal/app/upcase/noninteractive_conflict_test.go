@@ -34,20 +34,20 @@ func TestIsOwnContainer(t *testing.T) {
 		},
 		{
 			name:      "workspace-shared dep we declare",
-			occ:       docker.PortOccupant{IsRaioz: true, Workspace: "conorbi", Service: "redis"},
-			workspace: "conorbi",
+			occ:       docker.PortOccupant{IsRaioz: true, Workspace: "initech", Service: "redis"},
+			workspace: "initech",
 			want:      true,
 		},
 		{
 			name:      "shared dep but different workspace",
 			occ:       docker.PortOccupant{IsRaioz: true, Workspace: "other", Service: "redis"},
-			workspace: "conorbi",
+			workspace: "initech",
 			want:      false,
 		},
 		{
 			name:      "shared container of a dep we do not declare",
-			occ:       docker.PortOccupant{IsRaioz: true, Workspace: "conorbi", Service: "kafka"},
-			workspace: "conorbi",
+			occ:       docker.PortOccupant{IsRaioz: true, Workspace: "initech", Service: "kafka"},
+			workspace: "initech",
 			want:      false,
 		},
 		{
@@ -58,7 +58,7 @@ func TestIsOwnContainer(t *testing.T) {
 		},
 		{
 			name: "not a raioz container",
-			occ:  docker.PortOccupant{IsRaioz: false, Workspace: "conorbi", Service: "redis"},
+			occ:  docker.PortOccupant{IsRaioz: false, Workspace: "initech", Service: "redis"},
 			want: false,
 		},
 	}

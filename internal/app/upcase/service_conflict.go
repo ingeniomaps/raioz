@@ -88,7 +88,7 @@ func (uc *UseCase) detectServiceConflict(
 
 	// Check if service is running from a local project (via docker ps)
 	// Only conflict when the running container is from OUR workspace (same workspace we're deploying to).
-	// Containers from other workspaces (e.g. nunzio-nginx when deploying to roax) do not conflict — they coexist.
+	// Containers from other workspaces (e.g. globex-nginx when deploying to acme) do not conflict — they coexist.
 	if isLocalProject {
 		cmd := exec.CommandContext(ctx, runtime.Binary(), "ps", "--format", "{{.Names}}\t{{.Image}}")
 		cmdOutput, err := cmd.Output()
@@ -123,7 +123,7 @@ func (uc *UseCase) detectServiceConflict(
 							Preference: pref,
 						}, nil
 					}
-					// Container from another workspace (e.g. nunzio-nginx) — no conflict, skip
+					// Container from another workspace (e.g. globex-nginx) — no conflict, skip
 				}
 			}
 		}

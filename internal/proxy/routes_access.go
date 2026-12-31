@@ -59,7 +59,7 @@ func (m *Manager) HostsLine() string {
 
 // routeSANs returns the exact FQDNs of every route the manager knows about,
 // deduplicated, for use as additional mkcert SANs. An apex hostname like
-// conorbi.localhost is only matched by the *.localhost wildcard, which
+// initech.localhost is only matched by the *.localhost wildcard, which
 // browsers reject because the parent is a single label — so the FQDN must be
 // minted explicitly.
 //

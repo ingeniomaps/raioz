@@ -23,7 +23,7 @@ type (
 )
 
 // GetServicePreferencesPath returns the path to the service preferences file for a workspace.
-// Preferences are stored per workspace (e.g. workspaces/roax/service-preferences.json).
+// Preferences are stored per workspace (e.g. workspaces/acme/service-preferences.json).
 func GetServicePreferencesPath(ws *workspace.Workspace) string {
 	if ws == nil || ws.Root == "" {
 		return ""

@@ -73,12 +73,12 @@ func TestDecideSibling_RegularImageDep(t *testing.T) {
 
 func TestDecideSibling_ModeA_SiblingActive_SkipsSpawn(t *testing.T) {
 	siblingDir := writeSiblingYAML(t,
-		"workspace: hypixo\nproject: keycloak\n"+
+		"workspace: globex\nproject: keycloak\n"+
 			"services:\n  keycloak:\n    path: .\n")
-	writeFakeRuntime(t, "hypixo-keycloak\n") // sibling reported active
+	writeFakeRuntime(t, "globex-keycloak\n") // sibling reported active
 
 	inline := &models.Infra{Project: siblingDir}
-	got, err := decideSibling(context.Background(), "keycloak", inline, "hypixo")
+	got, err := decideSibling(context.Background(), "keycloak", inline, "globex")
 	if err != nil {
 		t.Fatalf("unexpected err: %v", err)
 	}
@@ -92,12 +92,12 @@ func TestDecideSibling_ModeA_SiblingActive_SkipsSpawn(t *testing.T) {
 
 func TestDecideSibling_ModeA_SiblingInactive_RequestsSpawn(t *testing.T) {
 	siblingDir := writeSiblingYAML(t,
-		"workspace: hypixo\nproject: keycloak\n"+
+		"workspace: globex\nproject: keycloak\n"+
 			"services:\n  keycloak:\n    path: .\n")
 	writeFakeRuntime(t, "") // empty docker ps → not active
 
 	inline := &models.Infra{Project: siblingDir}
-	got, err := decideSibling(context.Background(), "keycloak", inline, "hypixo")
+	got, err := decideSibling(context.Background(), "keycloak", inline, "globex")
 	if err != nil {
 		t.Fatalf("unexpected err: %v", err)
 	}
@@ -111,14 +111,14 @@ func TestDecideSibling_ModeA_SiblingInactive_RequestsSpawn(t *testing.T) {
 
 func TestDecideSibling_ModeA_DetectsCycle(t *testing.T) {
 	siblingDir := writeSiblingYAML(t,
-		"workspace: hypixo\nproject: keycloak\n"+
+		"workspace: globex\nproject: keycloak\n"+
 			"services:\n  keycloak:\n    path: .\n")
 	// Pretend we're already mid-spawn for siblingDir — simulate the
 	// child raioz process running in a recursive chain.
 	t.Setenv(protocol.SiblingStack, siblingDir)
 
 	inline := &models.Infra{Project: siblingDir}
-	_, err := decideSibling(context.Background(), "keycloak", inline, "hypixo")
+	_, err := decideSibling(context.Background(), "keycloak", inline, "globex")
 	if err == nil || !strings.Contains(err.Error(), "sibling cycle") {
 		t.Errorf("expected sibling-cycle error, got %v", err)
 	}
@@ -128,16 +128,16 @@ func TestDecideSibling_ModeA_DetectsCycle(t *testing.T) {
 
 func TestDecideSibling_ModeB_SiblingActive(t *testing.T) {
 	siblingDir := writeSiblingYAML(t,
-		"workspace: hypixo\nproject: keycloak\n"+
+		"workspace: globex\nproject: keycloak\n"+
 			"services:\n  keycloak:\n    path: .\n")
-	writeFakeRuntime(t, "hypixo-keycloak\n") // docker ps reports the container
+	writeFakeRuntime(t, "globex-keycloak\n") // docker ps reports the container
 
 	inline := &models.Infra{
 		Image:          "keycloak",
 		Tag:            "24",
 		SiblingProject: siblingDir,
 	}
-	got, err := decideSibling(context.Background(), "keycloak", inline, "hypixo")
+	got, err := decideSibling(context.Background(), "keycloak", inline, "globex")
 	if err != nil {
 		t.Fatalf("unexpected err: %v", err)
 	}
@@ -151,7 +151,7 @@ func TestDecideSibling_ModeB_SiblingActive(t *testing.T) {
 
 func TestDecideSibling_ModeB_SiblingInactive(t *testing.T) {
 	siblingDir := writeSiblingYAML(t,
-		"workspace: hypixo\nproject: keycloak\n"+
+		"workspace: globex\nproject: keycloak\n"+
 			"services:\n  keycloak:\n    path: .\n")
 	writeFakeRuntime(t, "") // docker ps returns nothing → not active
 
@@ -159,7 +159,7 @@ func TestDecideSibling_ModeB_SiblingInactive(t *testing.T) {
 		Image:          "keycloak",
 		SiblingProject: siblingDir,
 	}
-	got, err := decideSibling(context.Background(), "keycloak", inline, "hypixo")
+	got, err := decideSibling(context.Background(), "keycloak", inline, "globex")
 	if err != nil {
 		t.Fatalf("unexpected err: %v", err)
 	}
@@ -173,7 +173,7 @@ func TestDecideSibling_ModeB_SiblingMissing(t *testing.T) {
 		Image:          "keycloak",
 		SiblingProject: "/does/not/exist",
 	}
-	_, err := decideSibling(context.Background(), "keycloak", inline, "hypixo")
+	_, err := decideSibling(context.Background(), "keycloak", inline, "globex")
 	if err == nil || !strings.Contains(err.Error(), "resolve sibling") {
 		t.Errorf("expected resolve-sibling error, got %v", err)
 	}
@@ -183,12 +183,12 @@ func TestDecideSibling_ModeB_SiblingMissing(t *testing.T) {
 
 func TestResolveSiblingVerdicts_DispatchCountSkipsSiblingDeferred(t *testing.T) {
 	siblingDir := writeSiblingYAML(t,
-		"workspace: hypixo\nproject: keycloak\n"+
+		"workspace: globex\nproject: keycloak\n"+
 			"services:\n  keycloak:\n    path: .\n")
-	writeFakeRuntime(t, "hypixo-keycloak\n") // sibling reported active
+	writeFakeRuntime(t, "globex-keycloak\n") // sibling reported active
 
 	deps := &models.Deps{
-		Workspace: "hypixo",
+		Workspace: "globex",
 		Infra: map[string]models.InfraEntry{
 			"keycloak": {Inline: &models.Infra{
 				Image: "keycloak", Tag: "24", SiblingProject: siblingDir,
@@ -238,7 +238,7 @@ func TestResolveSiblingVerdicts_AllRegular(t *testing.T) {
 
 func TestResolveSiblingVerdicts_PropagatesError(t *testing.T) {
 	deps := &models.Deps{
-		Workspace: "hypixo",
+		Workspace: "globex",
 		Infra: map[string]models.InfraEntry{
 			"keycloak": {Inline: &models.Infra{
 				SiblingProject: "/does/not/exist",
@@ -370,7 +370,7 @@ func TestValidateRequiredHostname_Missing_HelpfulError(t *testing.T) {
 
 func TestDecideSibling_ModeA_RequiredHostnameMissing_FailsBeforeSpawn(t *testing.T) {
 	siblingDir := writeSiblingYAML(t,
-		"workspace: hypixo\nproject: keycloak\n"+
+		"workspace: globex\nproject: keycloak\n"+
 			"services:\n  keycloak:\n    path: .\n")
 	// No fake runtime needed — the hostname check fires before active probe.
 
@@ -378,7 +378,7 @@ func TestDecideSibling_ModeA_RequiredHostnameMissing_FailsBeforeSpawn(t *testing
 		Project:          siblingDir,
 		RequiredHostname: "sso", // sibling only declares "keycloak"
 	}
-	_, err := decideSibling(context.Background(), "kc", inline, "hypixo")
+	_, err := decideSibling(context.Background(), "kc", inline, "globex")
 	if err == nil || !strings.Contains(err.Error(), "does not declare hostname") {
 		t.Errorf("expected hostname-missing error, got %v", err)
 	}
@@ -386,7 +386,7 @@ func TestDecideSibling_ModeA_RequiredHostnameMissing_FailsBeforeSpawn(t *testing
 
 func TestDecideSibling_ModeB_RequiredHostnameMissing_OnlyWhenSiblingActive(t *testing.T) {
 	siblingDir := writeSiblingYAML(t,
-		"workspace: hypixo\nproject: keycloak\n"+
+		"workspace: globex\nproject: keycloak\n"+
 			"services:\n  keycloak:\n    path: .\n")
 
 	inline := &models.Infra{
@@ -398,7 +398,7 @@ func TestDecideSibling_ModeB_RequiredHostnameMissing_OnlyWhenSiblingActive(t *te
 	// Sibling NOT active → fall through to image runner; hostname check
 	// must not fire (we never defer to the sibling).
 	writeFakeRuntime(t, "")
-	got, err := decideSibling(context.Background(), "kc", inline, "hypixo")
+	got, err := decideSibling(context.Background(), "kc", inline, "globex")
 	if err != nil {
 		t.Fatalf("expected no error when falling back to image, got %v", err)
 	}
@@ -407,8 +407,8 @@ func TestDecideSibling_ModeB_RequiredHostnameMissing_OnlyWhenSiblingActive(t *te
 	}
 
 	// Sibling active → hostname check fires and rejects.
-	writeFakeRuntime(t, "hypixo-keycloak\n")
-	_, err = decideSibling(context.Background(), "kc", inline, "hypixo")
+	writeFakeRuntime(t, "globex-keycloak\n")
+	_, err = decideSibling(context.Background(), "kc", inline, "globex")
 	if err == nil || !strings.Contains(err.Error(), "does not declare hostname") {
 		t.Errorf("expected hostname-missing error, got %v", err)
 	}
@@ -424,7 +424,7 @@ func TestDecideSibling_ModeB_WorkspaceMismatch(t *testing.T) {
 		Image:          "keycloak",
 		SiblingProject: siblingDir,
 	}
-	_, err := decideSibling(context.Background(), "keycloak", inline, "hypixo")
+	_, err := decideSibling(context.Background(), "keycloak", inline, "globex")
 	if err == nil || !strings.Contains(err.Error(), "workspace") {
 		t.Errorf("expected workspace mismatch error, got %v", err)
 	}
@@ -504,7 +504,7 @@ func TestVerifySiblingsStillUp_SiblingDownReturnsActionableError(t *testing.T) {
 // A sibling made only of host services has no container to be seen by.
 func TestDecideSibling_ModeB_HostOnlySibling(t *testing.T) {
 	siblingDir := writeSiblingYAML(t,
-		"workspace: hypixo\nproject: auth\nservices:\n  auth:\n    path: .\n")
+		"workspace: globex\nproject: auth\nservices:\n  auth:\n    path: .\n")
 	writeFakeRuntime(t, "")
 	cmd := exec.Command("sleep", "30")
 	cmd.Dir = siblingDir
@@ -521,7 +521,7 @@ func TestDecideSibling_ModeB_HostOnlySibling(t *testing.T) {
 			t.Fatal(err)
 		}
 		got, err := decideSibling(context.Background(), "auth",
-			&models.Infra{Image: "auth", SiblingProject: siblingDir}, "hypixo")
+			&models.Infra{Image: "auth", SiblingProject: siblingDir}, "globex")
 		if err != nil {
 			t.Fatal(err)
 		}

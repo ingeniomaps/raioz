@@ -43,11 +43,11 @@ func TestBuildProxyRoute_OverrideBeatsDetection(t *testing.T) {
 	// target would be host.docker.internal with no port. The yaml-declared
 	// override must be honored verbatim.
 	deps := &models.Deps{
-		Project: models.Project{Name: "hypixo"},
+		Project: models.Project{Name: "globex"},
 		Services: map[string]models.Service{
 			"keycloak": {
 				ProxyOverride: &models.ServiceProxyOverride{
-					Target: "hypixo-keycloak",
+					Target: "globex-keycloak",
 					Port:   8080,
 				},
 			},
@@ -56,8 +56,8 @@ func TestBuildProxyRoute_OverrideBeatsDetection(t *testing.T) {
 	det := &models.DetectResult{Runtime: models.RuntimeMake, Port: 0}
 
 	route := buildProxyRoute(context.Background(), nil, deps, "keycloak", det)
-	if route.Target != "hypixo-keycloak" {
-		t.Errorf("Target = %q, want hypixo-keycloak", route.Target)
+	if route.Target != "globex-keycloak" {
+		t.Errorf("Target = %q, want globex-keycloak", route.Target)
 	}
 	if route.Port != 8080 {
 		t.Errorf("Port = %d, want 8080", route.Port)
@@ -96,12 +96,12 @@ func TestProxyTargetOverride_Unset(t *testing.T) {
 // `dependencies.<n>.proxy:` was silently dropped.
 func TestBuildProxyRoute_DepOverrideBeatsDetection(t *testing.T) {
 	deps := &models.Deps{
-		Project: models.Project{Name: "hypixo"},
+		Project: models.Project{Name: "globex"},
 		Infra: map[string]models.InfraEntry{
 			"redisinsight": {Inline: &models.Infra{
 				Image: "redis/redisinsight",
 				ProxyOverride: &models.ServiceProxyOverride{
-					Target: "hypixo-redisinsight",
+					Target: "globex-redisinsight",
 					Port:   5540,
 				},
 			}},
@@ -110,8 +110,8 @@ func TestBuildProxyRoute_DepOverrideBeatsDetection(t *testing.T) {
 	det := &models.DetectResult{Runtime: models.RuntimeCompose, Port: 0}
 
 	route := buildProxyRoute(context.Background(), nil, deps, "redisinsight", det)
-	if route.Target != "hypixo-redisinsight" {
-		t.Errorf("Target = %q, want hypixo-redisinsight", route.Target)
+	if route.Target != "globex-redisinsight" {
+		t.Errorf("Target = %q, want globex-redisinsight", route.Target)
 	}
 	if route.Port != 5540 {
 		t.Errorf("Port = %d, want 5540", route.Port)
@@ -212,7 +212,7 @@ func TestBuildProxyRoute_PortsBeatsExpose(t *testing.T) {
 
 // TestEndToEnd_DepHostnameAndProxyPortFromYAML exercises the full chain
 // disk → LoadDepsFromYAML → buildProxyRoute. Reproduces the
-// gouduet/keycloak case verbatim: a mailpit dep with `hostname: mail`
+// hooli/keycloak case verbatim: a mailpit dep with `hostname: mail`
 // and `proxy.port: 8025` while detection picked the SMTP port 1025.
 // Without both fixes the route emits hostname="mailpit" and port=1025
 // — the bugs the user filed.

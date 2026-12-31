@@ -321,8 +321,8 @@ Certificates live in `~/.raioz/certs/<domain>/`.
 `EnsureCerts(domain, extraSANs...)` validates the existing SAN includes
 `<domain>`, `*.<domain>`, AND every route FQDN before reusing — else it
 regenerates. Without the per-domain namespace, a cert issued for
-`acme.localhost` could be reused for `hypixo.dev`. Without the exact
-route FQDNs, an apex hostname like `conorbi.localhost` would rely on the
+`acme.localhost` could be reused for `globex.dev`. Without the exact
+route FQDNs, an apex hostname like `initech.localhost` would rely on the
 `*.localhost` wildcard, which browsers reject (single-label parent) even
 though `curl` accepts it. See ADR-003.
 

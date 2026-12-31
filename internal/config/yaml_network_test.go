@@ -133,13 +133,13 @@ func TestYAMLToDeps_NetworkUserSupplied_Both(t *testing.T) {
 // Service.ProxyOverride so the orchestrator can bypass detection.
 func TestYAMLToDeps_ServiceProxyOverride(t *testing.T) {
 	cfg := &RaiozConfig{
-		Project: "hypixo",
+		Project: "globex",
 		Services: map[string]YAMLService{
 			"keycloak": {
 				Path:    "./kc",
 				Command: "make start",
 				Proxy: &YAMLServiceProxy{
-					Target: "hypixo-keycloak",
+					Target: "globex-keycloak",
 					Port:   8080,
 				},
 			},
@@ -153,7 +153,7 @@ func TestYAMLToDeps_ServiceProxyOverride(t *testing.T) {
 	if svc.ProxyOverride == nil {
 		t.Fatal("ProxyOverride must be populated from yaml `proxy:`")
 	}
-	if svc.ProxyOverride.Target != "hypixo-keycloak" || svc.ProxyOverride.Port != 8080 {
+	if svc.ProxyOverride.Target != "globex-keycloak" || svc.ProxyOverride.Port != 8080 {
 		t.Errorf("bridged override wrong: %+v", svc.ProxyOverride)
 	}
 }
@@ -177,12 +177,12 @@ func TestYAMLToDeps_ServiceProxyOverride_Absent(t *testing.T) {
 // was silently dropped.
 func TestYAMLToDeps_DependencyProxyOverride(t *testing.T) {
 	cfg := &RaiozConfig{
-		Project: "hypixo",
+		Project: "globex",
 		Deps: map[string]YAMLDependency{
 			"redisinsight": {
 				Image: "redis/redisinsight:latest",
 				Proxy: &YAMLServiceProxy{
-					Target: "hypixo-redisinsight",
+					Target: "globex-redisinsight",
 					Port:   5540,
 				},
 			},
@@ -196,7 +196,7 @@ func TestYAMLToDeps_DependencyProxyOverride(t *testing.T) {
 	if entry.Inline == nil || entry.Inline.ProxyOverride == nil {
 		t.Fatal("Infra.ProxyOverride must be populated from yaml dependency `proxy:`")
 	}
-	if entry.Inline.ProxyOverride.Target != "hypixo-redisinsight" ||
+	if entry.Inline.ProxyOverride.Target != "globex-redisinsight" ||
 		entry.Inline.ProxyOverride.Port != 5540 {
 		t.Errorf("bridged dep override wrong: %+v", entry.Inline.ProxyOverride)
 	}

@@ -72,9 +72,9 @@ func readArgs(t *testing.T, path string) []string {
 func TestIsProjectActive_Active(t *testing.T) {
 	dir := t.TempDir()
 	argsFile := filepath.Join(dir, "args.txt")
-	withFakeRuntime(t, writeFakeProbeBinary(t, dir, "hypixo-keycloak\n", argsFile, 0))
+	withFakeRuntime(t, writeFakeProbeBinary(t, dir, "globex-keycloak\n", argsFile, 0))
 
-	got, err := IsProjectActive(context.Background(), "hypixo", "keycloak")
+	got, err := IsProjectActive(context.Background(), "globex", "keycloak")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -88,7 +88,7 @@ func TestIsProjectActive_Inactive(t *testing.T) {
 	argsFile := filepath.Join(dir, "args.txt")
 	withFakeRuntime(t, writeFakeProbeBinary(t, dir, "", argsFile, 0))
 
-	got, err := IsProjectActive(context.Background(), "hypixo", "keycloak")
+	got, err := IsProjectActive(context.Background(), "globex", "keycloak")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -102,14 +102,14 @@ func TestIsProjectActive_DockerError(t *testing.T) {
 	argsFile := filepath.Join(dir, "args.txt")
 	withFakeRuntime(t, writeFakeProbeBinary(t, dir, "", argsFile, 1))
 
-	_, err := IsProjectActive(context.Background(), "hypixo", "keycloak")
+	_, err := IsProjectActive(context.Background(), "globex", "keycloak")
 	if err == nil || !strings.Contains(err.Error(), "docker ps") {
 		t.Errorf("expected docker ps failure, got %v", err)
 	}
 }
 
 func TestIsProjectActive_EmptyProject(t *testing.T) {
-	_, err := IsProjectActive(context.Background(), "hypixo", "")
+	_, err := IsProjectActive(context.Background(), "globex", "")
 	if err == nil || !strings.Contains(err.Error(), "project name") {
 		t.Errorf("expected empty-project error, got %v", err)
 	}
@@ -122,7 +122,7 @@ func TestIsProjectActive_FilterArgs_WithWorkspace(t *testing.T) {
 	argsFile := filepath.Join(dir, "args.txt")
 	withFakeRuntime(t, writeFakeProbeBinary(t, dir, "", argsFile, 0))
 
-	if _, err := IsProjectActive(context.Background(), "hypixo", "keycloak"); err != nil {
+	if _, err := IsProjectActive(context.Background(), "globex", "keycloak"); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 
@@ -131,7 +131,7 @@ func TestIsProjectActive_FilterArgs_WithWorkspace(t *testing.T) {
 	for _, want := range []string{
 		"label=com.raioz.managed=true",
 		"label=com.raioz.project=keycloak",
-		"label=com.raioz.workspace=hypixo",
+		"label=com.raioz.workspace=globex",
 	} {
 		if !strings.Contains(joined, want) {
 			t.Errorf("args missing %q\nfull: %s", want, joined)

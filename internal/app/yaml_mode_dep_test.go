@@ -40,7 +40,7 @@ func stubContainerLookup(t *testing.T, l naming.ContainerLookup) {
 }
 
 func TestYAMLProject_ContainerState_WorkspaceComposeDep(t *testing.T) {
-	naming.SetPrefix("dropi")
+	naming.SetPrefix("storefront")
 	t.Cleanup(func() { naming.SetPrefix("") })
 
 	// rabbitmq is a `compose:` dep whose compose fixes container_name:
@@ -56,7 +56,7 @@ func TestYAMLProject_ContainerState_WorkspaceComposeDep(t *testing.T) {
 	t.Cleanup(func() { dockerStateProbe = prev })
 
 	p := &YAMLProject{
-		ProjectName: "dropi",
+		ProjectName: "storefront",
 		Deps: &models.Deps{
 			Infra: map[string]models.InfraEntry{
 				"rabbitmq": {Inline: &models.Infra{Compose: []string{"./rabbitmq.compose.yml"}}},
@@ -91,12 +91,12 @@ func TestYAMLProject_ContainerState_WorkspaceComposeDep(t *testing.T) {
 }
 
 func TestYAMLProject_LiveContainerName_ServiceNotWidened(t *testing.T) {
-	naming.SetPrefix("dropi")
+	naming.SetPrefix("storefront")
 	t.Cleanup(func() { naming.SetPrefix("") })
 	stubContainerLookup(t, &labelLookup{byWSDep: map[string]string{"api": "other-project-api"}})
 
 	p := &YAMLProject{
-		ProjectName: "dropi",
+		ProjectName: "storefront",
 		Deps: &models.Deps{
 			Infra:    map[string]models.InfraEntry{},
 			Services: map[string]models.Service{"api": {}},

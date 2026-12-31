@@ -89,7 +89,7 @@ func TestRemoveProjectRoutes_DeletesFile(t *testing.T) {
 func TestRouteTargetsFor_ExcludesHostGatewayAndStripsPort(t *testing.T) {
 	m := makeSharedManager(t, "wsRT", "alpha")
 	m.AddRoute(t.Context(), interfaces.ProxyRoute{
-		ServiceName: "api", Hostname: "api", Target: "gouduet-keycloak:8080", Port: 8080,
+		ServiceName: "api", Hostname: "api", Target: "hooli-keycloak:8080", Port: 8080,
 	})
 	m.AddRoute(t.Context(), interfaces.ProxyRoute{
 		ServiceName: "web", Hostname: "web", Target: "alpha-web", Port: 3000,
@@ -102,7 +102,7 @@ func TestRouteTargetsFor_ExcludesHostGatewayAndStripsPort(t *testing.T) {
 	}
 
 	got := m.RouteTargetsFor("alpha")
-	want := map[string]bool{"gouduet-keycloak": true, "alpha-web": true}
+	want := map[string]bool{"hooli-keycloak": true, "alpha-web": true}
 	if len(got) != len(want) {
 		t.Fatalf("expected %d container targets %v, got %v", len(want), want, got)
 	}

@@ -43,7 +43,7 @@ func TestLoadMetaConfig_HappyPath(t *testing.T) {
 		}
 	}
 	path := writeMeta(t, dir, `
-workspace: hypixo
+workspace: globex
 kind: meta
 projects:
   - path: keycloak
@@ -58,7 +58,7 @@ projects:
 	if !isMeta || cfg == nil {
 		t.Fatal("expected meta config")
 	}
-	if cfg.Workspace != "hypixo" {
+	if cfg.Workspace != "globex" {
 		t.Errorf("Workspace = %q", cfg.Workspace)
 	}
 	if len(cfg.Projects) != 3 {
@@ -153,7 +153,7 @@ func TestLoadMetaConfig_RouterResolves(t *testing.T) {
 	dir := t.TempDir()
 	path := writeMeta(t, dir, `
 kind: meta
-workspace: hypixo
+workspace: globex
 router:
   project: ./gateway
 projects:
@@ -244,7 +244,7 @@ func TestLoadMetaConfig_MissingPathWithGit_ModeClone(t *testing.T) {
 kind: meta
 projects:
   - path: api
-    git: git@github.com:cubiko/oim-api.git
+    git: git@github.com:example-org/orders-api.git
     branch: develop
     auth: gh
 `)
@@ -256,7 +256,7 @@ projects:
 	if p.Mode != MetaModeClone {
 		t.Errorf("Mode = %q, want %q", p.Mode, MetaModeClone)
 	}
-	if p.Git != "git@github.com:cubiko/oim-api.git" {
+	if p.Git != "git@github.com:example-org/orders-api.git" {
 		t.Errorf("Git = %q, want full URL", p.Git)
 	}
 	if p.Branch != "develop" {

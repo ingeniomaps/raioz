@@ -224,7 +224,7 @@ type YAMLService struct {
 	// services, host.docker.internal for host processes) and a port from
 	// `port:` / .env. That heuristic breaks when `command:` launches its
 	// own compose stack whose containers raioz can't see (e.g. `make start`
-	// spawning hypixo-keycloak on 8080) — raioz classifies the service as
+	// spawning globex-keycloak on 8080) — raioz classifies the service as
 	// "host" and the proxy ends up pointing at host.docker.internal with no
 	// port. Setting `proxy:` bypasses the heuristic entirely.
 	//
@@ -247,7 +247,7 @@ type YAMLServiceProxy struct {
 	Disabled bool `yaml:"-"`
 	// Target is the DNS name or IP the proxy should reverse_proxy to. Use
 	// the container name when the service lives on the shared network
-	// (e.g. "hypixo-keycloak"), or a hostname reachable from the proxy
+	// (e.g. "globex-keycloak"), or a hostname reachable from the proxy
 	// network (e.g. "host.docker.internal").
 	Target string `yaml:"target,omitempty"` // since: v0.1.0
 	// Port is the port to dial on Target.

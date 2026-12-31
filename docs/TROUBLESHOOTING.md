@@ -173,7 +173,7 @@ services:
     command: make start
     stop: make stop
     proxy:
-      target: hypixo-keycloak   # container name on the shared network
+      target: globex-keycloak   # container name on the shared network
       port: 8080
 ```
 

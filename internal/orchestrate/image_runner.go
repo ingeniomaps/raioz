@@ -97,9 +97,9 @@ func (r *ImageRunner) Start(ctx context.Context, svc interfaces.ServiceContext) 
 // workspace-shared convention.
 func composeInterpolationEnv(svc interfaces.ServiceContext) map[string]string {
 	env := map[string]string{
-		// PROJECT_PREFIX matches the convention used in hypixo's .infra
+		// PROJECT_PREFIX matches the convention used in globex's .infra
 		// fragments: `container_name: ${PROJECT_PREFIX:-postgres}${PROJECT_PREFIX:+-postgres}`.
-		// With workspace "hypixo" this resolves to "hypixo-postgres",
+		// With workspace "globex" this resolves to "globex-postgres",
 		// matching naming.SharedContainer("postgres").
 		"PROJECT_PREFIX": naming.GetPrefix(),
 		// NETWORK_NAME is commonly referenced by composes that need to

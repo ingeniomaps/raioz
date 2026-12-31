@@ -118,7 +118,7 @@ func (m *Manager) Start(ctx context.Context, networkName string) error {
 	// Ensure mkcert certificates exist before starting. Routes are added +
 	// persisted before Start (orchestration_proxy.go), so their FQDNs are in
 	// scope here and get minted as explicit SANs — without them an apex
-	// hostname under a single-label domain (conorbi.localhost) is browser-
+	// hostname under a single-label domain (initech.localhost) is browser-
 	// insecure despite a valid chain.
 	var wantSANs []string
 	if m.tlsMode == "mkcert" {

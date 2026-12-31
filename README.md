@@ -202,7 +202,7 @@ If your production edge is nginx, HAProxy, Traefik, or Envoy, you can swap raioz
 
 ```yaml
 kind: meta
-workspace: hypixo
+workspace: globex
 router:
   project: ./gateway   # another raioz project — runs first, dies last
 projects:
@@ -389,7 +389,7 @@ services:                       # local code you edit
       stream: true              # SSE / streaming
       grpc: true                # gRPC (h2c)
     proxy:                      # override when detection can't see the target
-      target: hypixo-keycloak   # container name on the shared network
+      target: globex-keycloak   # container name on the shared network
       port: 8080
 
   frontend:
