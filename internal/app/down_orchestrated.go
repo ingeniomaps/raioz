@@ -113,6 +113,7 @@ func (uc *DownUseCase) downOrchestrated(ctx context.Context, opts DownOptions) (
 		// outright to writing garbage (`project:""`, zero time) back.
 		localState.HostPIDs = make(map[string]int)
 		localState.HostConfigs = nil
+		localState.Requested = []string{}
 		if localState.Project == "" {
 			_ = state.RemoveLocalState(projectDir)
 		} else {
@@ -162,6 +163,7 @@ func (uc *DownUseCase) downOrchestrated(ctx context.Context, opts DownOptions) (
 	if localState != nil {
 		localState.HostPIDs = make(map[string]int)
 		localState.HostConfigs = nil
+		localState.Requested = []string{}
 		if localState.Project == "" {
 			_ = state.RemoveLocalState(projectDir)
 		} else {

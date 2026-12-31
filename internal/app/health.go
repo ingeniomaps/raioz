@@ -47,8 +47,12 @@ type healthVerdict struct {
 	kind    string // "service" or "dependency"
 	status  string
 	healthy bool
+	leftOut bool   // stopped, and nobody asked for it
 	detail  string // endpoint probed, restart count — whatever earned the verdict
 }
+
+// statusUnhealthy is a declared endpoint that did not answer.
+const statusUnhealthy = "unhealthy"
 
 // healthEndpointProbe is the HTTP probe the use case consults. Package var
 // so tests answer without binding a socket.
@@ -77,12 +81,17 @@ func (uc *HealthUseCase) reportHealth(ctx context.Context, proj *YAMLProject) er
 		return nil
 	}
 
-	unhealthy := 0
+	unhealthy, judged := 0, 0
 	for _, v := range verdicts {
 		line := fmt.Sprintf("    %-18s %-12s %s", v.name, v.kind, v.status)
 		if v.detail != "" {
 			line += "  " + v.detail
 		}
+		if v.leftOut {
+			output.PrintInfo("     " + line + "  " + i18n.T("health.left_out"))
+			continue
+		}
+		judged++
 		if v.healthy {
 			output.PrintSuccess(line)
 			continue
@@ -92,12 +101,12 @@ func (uc *HealthUseCase) reportHealth(ctx context.Context, proj *YAMLProject) er
 	}
 
 	if unhealthy == 0 {
-		output.PrintSuccess(i18n.T("health.all_healthy", len(verdicts)))
+		output.PrintSuccess(i18n.T("health.all_healthy", judged))
 		return nil
 	}
 	return errors.New(
 		errors.ErrCodeUnhealthy,
-		i18n.T("health.some_unhealthy", unhealthy, len(verdicts)),
+		i18n.T("health.some_unhealthy", unhealthy, judged),
 	).WithSuggestion(i18n.T("health.some_unhealthy_suggestion"))
 }
 
@@ -143,7 +152,33 @@ func (uc *HealthUseCase) collectHealth(ctx context.Context, proj *YAMLProject) [
 	for _, name := range sortedKeysServices(proj.Deps.Services) {
 		out = append(out, uc.serviceVerdict(ctx, proj, name, proj.Deps.Services[name], localState))
 	}
+	for i := range out {
+		v := &out[i]
+		if localState == nil || !localState.LeftOut(v.name) {
+			continue
+		}
+		// One that runs anyway is judged like the rest, and a silent
+		// endpoint does not tell a stopped service from a broken one.
+		if v.status == statusUnhealthy && !runsAnyway(ctx, proj, v.name, localState) {
+			v.status = statusStopped
+		}
+		v.leftOut = v.status == statusStopped
+	}
 	return out
+}
+
+// runsAnyway reports whether something of the service is up: its process,
+// its container, or the one its `proxy.target` names.
+func runsAnyway(ctx context.Context, proj *YAMLProject, name string, localState *models.LocalState) bool {
+	if pid := localState.HostPIDs[name]; pid > 0 && isHostProcessAlive(pid) {
+		return true
+	}
+	if o := proj.Deps.Services[name].ProxyOverride; o != nil && o.Target != "" {
+		if st, ok := dockerStateProbe(ctx, o.Target); ok && st.Status != statusStopped {
+			return true
+		}
+	}
+	return proj.ContainerState(ctx, name).Status != statusStopped
 }
 
 // serviceVerdict resolves one service, strongest signal first.
@@ -176,7 +211,7 @@ func (uc *HealthUseCase) serviceVerdict(
 			return v
 		}
 		if v.detail != "" {
-			v.status = "unhealthy"
+			v.status = statusUnhealthy
 			return v
 		}
 		// No address to ask yet (the container is not there): fall back

@@ -581,6 +581,7 @@
   "warning.watcher_failed": "El file watcher no pudo iniciar: %s",
   "output.press_ctrlc": "Presioná Ctrl+C para parar",
   "health.nothing_declared": "no hay servicios ni dependencias declarados — nada que chequear",
+  "health.left_out": "(no se pidió arrancar)",
   "health.all_healthy": "todos saludables (%d)",
   "health.some_unhealthy": "%d de %d no están saludables",
   "health.some_unhealthy_suggestion": "corré `raioz status` para el detalle, o `raioz logs <nombre>` del que esté caído",

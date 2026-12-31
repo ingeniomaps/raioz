@@ -2,7 +2,9 @@ package upcase
 
 import (
 	"context"
+	"maps"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"raioz/internal/domain/models"
@@ -120,6 +122,19 @@ func savePartialHostPIDs(
 	}
 	persistHostPIDs(projectDir, projectName, workspaceName, networkName,
 		dispatcher, startedNames, detections, deferredDeps, false)
+}
+
+// recordRequested stores what this `up` was asked to run. Call it before
+// the PIDs are saved: that bumps LastUp, which tells a first run apart.
+func recordRequested(projectDir string, deps *models.Deps) {
+	localState, err := state.LoadLocalState(projectDir)
+	if err != nil || localState == nil {
+		return
+	}
+	names := slices.Concat(slices.Collect(maps.Keys(deps.Services)), slices.Collect(maps.Keys(deps.Infra)))
+	localState.Project = deps.Project.Name
+	localState.AddRequested(names, len(deps.Omitted) == 0)
+	_ = state.SaveLocalState(projectDir, localState)
 }
 
 func persistHostPIDs(

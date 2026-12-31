@@ -11,7 +11,7 @@ and how is it protected" in 30 seconds.
 
 | File | Path | Scope | Purpose | ADR |
 |------|------|-------|---------|-----|
-| `.raioz.state.json` (LocalState) | `<project>/` (project cwd) | per-project, per-cwd | Runtime overrides Docker can't tell us: host PIDs and the configuration each was started with (ADR-052), dev-mode swaps, ignored services, sibling deferrals, compose path | ADR-011 (origin) |
+| `.raioz.state.json` (LocalState) | `<project>/` (project cwd) | per-project, per-cwd | Runtime overrides Docker can't tell us: host PIDs and the configuration each was started with (ADR-052), what `up` was asked to run (read by `health`), dev-mode swaps, ignored services, sibling deferrals, compose path | ADR-011 (origin) |
 | `raioz.root.json` | `<RaiozStateDir>/workspaces/<project>/` | per-project | Drift-detection snapshot of the resolved `Deps` after most recent `up` | ADR-023 |
 | `audit.log` (+ `.1` rotation tail) | `<RaiozStateDir>/` | per-machine, append-only JSONL | Forensic history of lifecycle / dev / sibling / drift events | ADR-020, ADR-022, ADR-027 |
 | `routes/<project>.json` | `<WorkspaceProxyDir>/routes/` | per-project per-workspace | Persisted proxy route entries; merged into the workspace's `Caddyfile` | ADR-005 |

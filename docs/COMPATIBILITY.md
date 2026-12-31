@@ -34,7 +34,8 @@ for a user who only updated the binary. That needs a new major version.
 
 - `0` when the command did what was asked, non-zero when it did not.
 - `raioz check`, `raioz ci` and `raioz health` exit non-zero when they
-  find a problem.
+  find a problem. `health` judges what `up` was asked to run: a service
+  left out by `--only` or `--profile` is listed and does not count.
 - `raioz exec` returns the exit code of the command it ran.
 
 Only zero against non-zero is promised for the rest: no other number

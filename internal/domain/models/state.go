@@ -21,6 +21,11 @@ type LocalState struct {
 	// service was started with (ADR-052). A container carries its own.
 	HostConfigs map[string]string `json:"hostConfigs,omitempty"`
 
+	// Requested names what `up` was asked to run, so `health` does not blame
+	// what a partial `up` left out. Nil means unknown: a state written
+	// before the field existed.
+	Requested []string `json:"requested"`
+
 	// DeferredToSibling lists the dep names whose dispatch was skipped
 	// at `up` time because a sibling raioz project was already serving
 	// them (ADR-008 mode B). `down` consults this list so it doesn't
@@ -55,6 +60,34 @@ func (s *LocalState) SetHostPID(name string, pid int, config string) {
 	}
 	s.HostPIDs[name] = pid
 	s.HostConfigs[name] = config
+}
+
+// AddRequested records names an `up` was asked to run. full means it left
+// nothing out. An unknown earlier request stays unknown until a full one.
+func (s *LocalState) AddRequested(names []string, full bool) {
+	if s.Requested == nil && !full && !s.LastUp.IsZero() {
+		return
+	}
+	if s.Requested == nil {
+		s.Requested = []string{}
+	}
+	for _, name := range names {
+		if !slices.Contains(s.Requested, name) {
+			s.Requested = append(s.Requested, name)
+		}
+	}
+	slices.Sort(s.Requested)
+}
+
+// DropRequested forgets a name the user stopped on purpose.
+func (s *LocalState) DropRequested(name string) {
+	s.Requested = slices.DeleteFunc(s.Requested, func(n string) bool { return n == name })
+}
+
+// LeftOut reports whether nobody asked for name while something else was
+// asked for. With nothing asked for, nothing is excused.
+func (s *LocalState) LeftOut(name string) bool {
+	return len(s.Requested) > 0 && !slices.Contains(s.Requested, name)
 }
 
 // DropHostPID forgets a process that is no longer running.

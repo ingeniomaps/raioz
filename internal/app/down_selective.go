@@ -80,6 +80,9 @@ func (uc *DownUseCase) downSelectiveServices(
 		case "dep":
 			stopSelectiveDep(ctx, deps, projectName, t.name, localState)
 		}
+		if localState != nil {
+			localState.DropRequested(t.name)
+		}
 	}
 
 	// Persist the host PID map with the killed services removed. We do NOT

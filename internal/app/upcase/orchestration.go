@@ -194,6 +194,7 @@ func (uc *UseCase) processOrchestration(
 
 	// Persist host PIDs (and project/workspace/network provenance) so
 	// `raioz down` / next `raioz up` / `raioz status` can find them.
+	recordRequested(projectDir, deps)
 	saveHostPIDs(projectDir, deps.Project.Name, deps.Workspace, networkName,
 		dispatcher, serviceNames, detections, deferredDeps)
 
