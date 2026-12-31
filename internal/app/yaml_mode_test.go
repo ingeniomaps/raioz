@@ -61,30 +61,13 @@ func TestResolveYAMLProject_Nil(t *testing.T) {
 	}
 }
 
-func TestResolveYAMLProject_Legacy(t *testing.T) {
-	deps := newFullMockDeps()
-	deps.ConfigLoader = &mocks.MockConfigLoader{
-		LoadDepsFunc: func(configPath string) (*models.Deps, []string, error) {
-			return &models.Deps{
-				Project:       models.Project{Name: "test"},
-				SchemaVersion: "1.0",
-			}, nil, nil
-		},
-	}
-	if proj := ResolveYAMLProject(deps, "legacy.json"); proj != nil {
-		t.Errorf("expected nil for legacy schema, got %+v", proj)
-	}
-}
-
 func TestResolveYAMLProject_YAMLMode(t *testing.T) {
 	deps := newFullMockDeps()
 	deps.ConfigLoader = &mocks.MockConfigLoader{
 		LoadDepsFunc: func(configPath string) (*models.Deps, []string, error) {
 			return &models.Deps{
-				Project:       models.Project{Name: "yamlproj"},
-				Network:       models.NetworkConfig{Name: "yamlproj-net"},
-				SchemaVersion: "2.0",
-				SourceFormat:  models.SourceFormatYAML,
+				Project: models.Project{Name: "yamlproj"},
+				Network: models.NetworkConfig{Name: "yamlproj-net"},
 			}, nil, nil
 		},
 	}

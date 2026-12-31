@@ -17,8 +17,8 @@
 # === Strategy 2: Use profiles ===
 #
 #   raioz up --profile light
-#   # Starts: api, frontend + minimal infra
-#   # Skips: heavy services (worker, etl) and heavy infra (elasticsearch, kafka)
+#   # Starts: api, frontend + every dependency
+#   # Skips: heavy services (worker, etl). For heavy infra, see strategy 3
 #
 # === Strategy 3: Ignore heavy services permanently ===
 #

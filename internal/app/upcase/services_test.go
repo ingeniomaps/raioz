@@ -12,9 +12,8 @@ func TestShowDryRunSummary(t *testing.T) {
 	initI18nUp(t)
 
 	deps := &models.Deps{
-		SchemaVersion: "1.0",
-		Network:       models.NetworkConfig{Name: "test-net"},
-		Project:       models.Project{Name: "my-project"},
+		Network: models.NetworkConfig{Name: "test-net"},
+		Project: models.Project{Name: "my-project"},
 		Services: map[string]models.Service{
 			"api": {Source: models.SourceConfig{Kind: "image", Image: "nginx"}},
 			"web": {Source: models.SourceConfig{Kind: "git", Repo: "repo", Branch: "main", Path: "services/web"}},
@@ -56,9 +55,8 @@ func TestShowDryRunSummaryNoOptionals(t *testing.T) {
 	initI18nUp(t)
 
 	deps := &models.Deps{
-		SchemaVersion: "1.0",
-		Network:       models.NetworkConfig{Name: "net"},
-		Project:       models.Project{Name: "minimal"},
+		Network: models.NetworkConfig{Name: "net"},
+		Project: models.Project{Name: "minimal"},
 		Services: map[string]models.Service{
 			"svc": {Source: models.SourceConfig{Kind: "image", Image: "img"}},
 		},

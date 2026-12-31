@@ -30,8 +30,6 @@ type WorkspaceManager interface {
 	GetServicePath(ws *Workspace, serviceName string, svc models.Service) string
 	// GetServiceDir returns the base directory for a service type
 	GetServiceDir(ws *Workspace, svc models.Service) string
-	// MigrateLegacyServices migrates legacy service directory structures
-	MigrateLegacyServices(ws *Workspace, deps *models.Deps) error
 	// ListWorkspaces returns a list of workspace names
 	ListWorkspaces() ([]string, error)
 	// WorkspaceExists checks if a workspace exists

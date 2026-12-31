@@ -29,7 +29,7 @@ func CertsDir() string {
 
 // CertsDirForDomain returns the per-domain certificate directory. Namespacing
 // by domain prevents the historical bug where a cert minted for acme.localhost
-// got silently reused when the user switched to hypixo.dev, which caused
+// got silently reused when the user switched to globex.dev, which caused
 // Caddy to fall back to ACME and hang on DNS challenges.
 func CertsDirForDomain(domain string) string {
 	base := CertsDir()
@@ -56,7 +56,7 @@ func sanitizeDomainForPath(domain string) string {
 // For custom domains like "acme.localhost", covers *.acme.localhost.
 // Returns the certs directory path, or empty string if mkcert is not available.
 //
-// extraSANs are exact route FQDNs (e.g. "conorbi.localhost") that get minted
+// extraSANs are exact route FQDNs (e.g. "initech.localhost") that get minted
 // as their own SANs in addition to <domain> + *.<domain>. Browsers reject a
 // wildcard match when the parent is a single-label name (mkcert itself warns
 // "many browsers don't support second-level wildcards like *.localhost"), so
@@ -65,7 +65,7 @@ func sanitizeDomainForPath(domain string) string {
 // look CLI-fine but browser-insecure.
 //
 // Certificates are stored under ~/.raioz/certs/<domain>/ so switching
-// projects (e.g. acme.localhost → hypixo.dev) never silently reuses a cert
+// projects (e.g. acme.localhost → globex.dev) never silently reuses a cert
 // minted for a different SAN. On top of the directory namespacing, the
 // existing cert is parsed and its SAN list is verified to cover <domain>,
 // *.<domain>, AND every extraSAN before we accept it — so adding a new route

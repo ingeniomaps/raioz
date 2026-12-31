@@ -165,14 +165,6 @@ func TestContextLoggingFunctions(t *testing.T) {
 	}
 }
 
-func TestLogOperationStart(t *testing.T) {
-	Init(LogLevelDebug, false)
-
-	ctx := WithRequestID(context.Background())
-	LogOperationStart(ctx, "deploy", "user", "alice")
-	// Just needs to not panic
-}
-
 func TestLogOperationEnd_Success(t *testing.T) {
 	Init(LogLevelDebug, false)
 

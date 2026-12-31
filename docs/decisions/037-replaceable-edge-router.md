@@ -23,10 +23,10 @@ their preferred tools; raioz just connects, starts, and stops
 everything."* The hard-wired Caddy is the only place where raioz
 **imposes** a tool. ADR-037 corrects that imposition.
 
-Real-world case: hypixo (raioz v0.6.0) — 5 service projects + a
+A workspace seen with raioz v0.6.0 — 5 service projects + a
 `gateway/` project (HAProxy fronting nginx with DNS templates).
 Production uses gateway end-to-end; dev silently uses Caddy because
-each sub-yaml has `proxy: hypixo.dev`. When the architect activates
+each sub-yaml has `proxy: globex.dev`. When the architect activates
 `--meta-profile gateway`, the gateway containers come up but receive
 no traffic — `/etc/hosts` still points at Caddy.
 
@@ -53,7 +53,7 @@ raioz project. When present, raioz:
 
 ```yaml
 version: "1"
-workspace: hypixo
+workspace: globex
 kind: meta            # or a plain project — both shapes accept `router:`
 
 router:
@@ -191,7 +191,7 @@ under real Docker.
 
 ## References
 
-- Issue 066 — original write-up with the hypixo case.
+- Issue 066 — original write-up with the globex case.
 - ADR-008 — sibling-projects-as-deps (foundational pattern).
 - ADR-024 — pre-up hook (lifecycle ordering pattern).
 - Issue 048 / v0.6.0 — meta-profiles (composes cleanly).

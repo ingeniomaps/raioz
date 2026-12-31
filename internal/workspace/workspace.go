@@ -5,7 +5,6 @@ import (
 	"os"
 	"path/filepath"
 
-	"raioz/internal/domain/models"
 	"raioz/internal/logging"
 	"raioz/internal/naming"
 )
@@ -67,28 +66,8 @@ func Resolve(project string) (*Workspace, error) {
 		EnvDir:              envDir,
 	}
 
-	// Try to load .raioz.json to check for legacy services to migrate.
-	// Hook injected by callers that can import internal/config; nil means
-	// "no legacy migration available", which is fine for fresh workspaces.
-	if LoadDepsForMigration != nil {
-		if deps, _, err := LoadDepsForMigration(project); err == nil && deps != nil {
-			if err := CheckAndMigrateLegacyServices(ws, deps); err != nil {
-				logging.Warn("Migration warning", "error", err)
-			}
-		}
-	}
-
 	return ws, nil
 }
-
-// LoadDepsForMigration is an optional hook that, when set, lets Resolve
-// detect a legacy .raioz.json at the project root and migrate its services
-// automatically. The hook is set by callers that can afford to import
-// internal/config (typically internal/infra/workspace via init()). Keeping
-// it as a hook rather than a direct import preserves the domain isolation
-// boundary required by ADR-009: nothing under internal/workspace pulls in
-// internal/config, even transitively.
-var LoadDepsForMigration func(project string) (*models.Deps, []string, error)
 
 // GetBaseDirFromWorkspace extracts the base directory from a workspace
 // This is useful when you need to know the base directory after workspace is resolved

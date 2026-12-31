@@ -6,11 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"fmt"
-
 	"raioz/internal/domain/interfaces"
 	"raioz/internal/domain/models"
-	"raioz/internal/mocks"
 	"raioz/internal/state"
 )
 
@@ -343,32 +340,6 @@ func TestCheckYAML_NoRuntimeNoPath(t *testing.T) {
 
 // --- Status legacy path: workspace resolve error ---
 
-func TestStatusUseCase_Execute_WorkspaceResolveError(t *testing.T) {
-	initI18nForTest(t)
-	deps := &Dependencies{
-		ConfigLoader: &mocks.MockConfigLoader{
-			LoadDepsFunc: func(path string) (*models.Deps, []string, error) {
-				return &models.Deps{
-					Project:       models.Project{Name: "proj"},
-					SchemaVersion: "1.0",
-					Services:      map[string]models.Service{},
-					Infra:         map[string]models.InfraEntry{},
-				}, nil, nil
-			},
-		},
-		Workspace: &mocks.MockWorkspaceManager{
-			ResolveFunc: func(name string) (*interfaces.Workspace, error) {
-				return nil, fmt.Errorf("fail")
-			},
-		},
-	}
-	uc := NewStatusUseCase(deps)
-	err := uc.Execute(context.Background(), StatusOptions{ConfigPath: "raioz.json"})
-	if err == nil {
-		t.Fatal("expected error for workspace resolve failure")
-	}
-}
-
 // mockProxyManager is a minimal mock for ProxyManager, used here since
 // no mock exists in the mocks package for this interface.
 type mockProxyManager struct {
@@ -463,3 +434,5 @@ func (m *mockProxyManager) SetPublish(*bool)                 {}
 func (m *mockProxyManager) IsPublished() bool                { return true }
 func (m *mockProxyManager) HostsLine() string                { return "" }
 func (m *mockProxyManager) Configure(interfaces.ProxyConfig) {}
+
+func (m *mockProxyManager) PersistedRoutes(string) []interfaces.ProxyRoute { return nil }

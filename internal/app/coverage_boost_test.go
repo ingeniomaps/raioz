@@ -7,7 +7,6 @@ import (
 	"path/filepath"
 	"testing"
 
-	"raioz/internal/domain/interfaces"
 	"raioz/internal/domain/models"
 	"raioz/internal/mocks"
 	"raioz/internal/workspace"
@@ -412,168 +411,6 @@ func TestCompareUseCase_Execute_InvalidProductionFile(t *testing.T) {
 // logs.go — resolveServices more paths
 // ---------------------------------------------------------------------------
 
-func TestLogsUseCase_resolveServices_AllWithProjectCompose(t *testing.T) {
-	initI18nForTest(t)
-	deps := newFullMockDeps()
-	callCount := 0
-	deps.DockerRunner = &mocks.MockDockerRunner{
-		GetAvailableServicesWithContextFunc: func(ctx context.Context, cp string) ([]string, error) {
-			callCount++
-			if callCount == 1 {
-				return []string{"api"}, nil
-			}
-			return []string{"db"}, nil
-		},
-	}
-	uc := NewLogsUseCase(deps)
-	svcs, projSvcs, err := uc.resolveServices(
-		context.Background(),
-		LogsOptions{All: true},
-		"/tmp/compose.yml",
-		"/tmp/project-compose.yml",
-	)
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if len(svcs) != 1 || svcs[0] != "api" {
-		t.Errorf("expected [api], got %v", svcs)
-	}
-	if len(projSvcs) != 1 || projSvcs[0] != "db" {
-		t.Errorf("expected [db], got %v", projSvcs)
-	}
-}
-
-func TestLogsUseCase_resolveServices_SpecificWithProjectCompose(t *testing.T) {
-	initI18nForTest(t)
-	deps := newFullMockDeps()
-	callCount := 0
-	deps.DockerRunner = &mocks.MockDockerRunner{
-		GetAvailableServicesWithContextFunc: func(ctx context.Context, cp string) ([]string, error) {
-			callCount++
-			if callCount == 1 {
-				return []string{"api"}, nil
-			}
-			return []string{"db"}, nil
-		},
-	}
-	uc := NewLogsUseCase(deps)
-	svcs, projSvcs, err := uc.resolveServices(
-		context.Background(),
-		LogsOptions{Services: []string{"api", "db"}},
-		"/tmp/compose.yml",
-		"/tmp/project-compose.yml",
-	)
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if len(svcs) != 1 || svcs[0] != "api" {
-		t.Errorf("expected [api], got %v", svcs)
-	}
-	if len(projSvcs) != 1 || projSvcs[0] != "db" {
-		t.Errorf("expected [db], got %v", projSvcs)
-	}
-}
-
-func TestLogsUseCase_resolveServices_NoProjectCompose(t *testing.T) {
-	initI18nForTest(t)
-	deps := newFullMockDeps()
-	deps.DockerRunner = &mocks.MockDockerRunner{
-		GetAvailableServicesWithContextFunc: func(ctx context.Context, cp string) ([]string, error) {
-			return []string{"api"}, nil
-		},
-	}
-	uc := NewLogsUseCase(deps)
-	svcs, projSvcs, err := uc.resolveServices(
-		context.Background(),
-		LogsOptions{Services: []string{"api"}},
-		"/tmp/compose.yml",
-		"",
-	)
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if len(svcs) != 1 {
-		t.Errorf("expected 1 service, got %d", len(svcs))
-	}
-	if projSvcs != nil {
-		t.Errorf("expected nil project services, got %v", projSvcs)
-	}
-}
-
-func TestLogsUseCase_resolveServices_AllError(t *testing.T) {
-	initI18nForTest(t)
-	deps := newFullMockDeps()
-	deps.DockerRunner = &mocks.MockDockerRunner{
-		GetAvailableServicesWithContextFunc: func(ctx context.Context, cp string) ([]string, error) {
-			return nil, fmt.Errorf("docker error")
-		},
-	}
-	uc := NewLogsUseCase(deps)
-	_, _, err := uc.resolveServices(
-		context.Background(),
-		LogsOptions{All: true},
-		"/tmp/compose.yml",
-		"",
-	)
-	if err == nil {
-		t.Fatal("expected error")
-	}
-}
-
-func TestLogsUseCase_Execute_ViewLogsError(t *testing.T) {
-	initI18nForTest(t)
-	deps, configLoader, _, _, dockerRunner := newTestDepsForLogs(t)
-	configLoader.LoadDepsFunc = func(p string) (*models.Deps, []string, error) {
-		return &models.Deps{Project: models.Project{Name: "proj"}}, nil, nil
-	}
-	dockerRunner.GetAvailableServicesWithContextFunc = func(ctx context.Context, cp string) ([]string, error) {
-		return []string{"api"}, nil
-	}
-	dockerRunner.ViewLogsWithContextFunc = func(ctx context.Context, cp string, opts interfaces.LogsOptions) error {
-		return fmt.Errorf("view logs error")
-	}
-	uc := NewLogsUseCase(deps)
-	err := uc.Execute(context.Background(), LogsOptions{All: true})
-	if err == nil {
-		t.Fatal("expected error for view logs failure")
-	}
-}
-
-func TestLogsUseCase_Execute_ProjectComposeLogsError(t *testing.T) {
-	initI18nForTest(t)
-	deps, configLoader, _, _, dockerRunner := newTestDepsForLogs(t)
-	configLoader.LoadDepsFunc = func(p string) (*models.Deps, []string, error) {
-		return &models.Deps{Project: models.Project{Name: "proj"}}, nil, nil
-	}
-	// ADR-011 Phase 2: ProjectComposePath comes from LocalState now.
-	projectDir := t.TempDir()
-	configPath := projectDir + "/raioz.yaml"
-	if err := writeFakeLocalStateForTest(projectDir, "/tmp/project-compose.yml"); err != nil {
-		t.Fatalf("write fake LocalState: %v", err)
-	}
-	callCount := 0
-	dockerRunner.GetAvailableServicesWithContextFunc = func(ctx context.Context, cp string) ([]string, error) {
-		callCount++
-		if callCount == 1 {
-			return nil, nil // no generated services
-		}
-		return []string{"db"}, nil
-	}
-	viewCallCount := 0
-	dockerRunner.ViewLogsWithContextFunc = func(ctx context.Context, cp string, opts interfaces.LogsOptions) error {
-		viewCallCount++
-		if viewCallCount == 1 {
-			return fmt.Errorf("project compose logs error")
-		}
-		return nil
-	}
-	uc := NewLogsUseCase(deps)
-	err := uc.Execute(context.Background(), LogsOptions{All: true, ConfigPath: configPath})
-	if err == nil {
-		t.Fatal("expected error for project compose logs failure")
-	}
-}
-
 // ---------------------------------------------------------------------------
 // ci.go — executeYAML more paths
 // ---------------------------------------------------------------------------
@@ -585,10 +422,8 @@ func TestCIUseCase_executeYAML_ServicePathNotFound(t *testing.T) {
 	uc := NewCIUseCase(deps)
 	proj := &YAMLProject{
 		Deps: &models.Deps{
-			SchemaVersion: "2.0",
-			SourceFormat:  models.SourceFormatYAML,
-			Project:       models.Project{Name: "proj"},
-			Network:       models.NetworkConfig{Name: "net"},
+			Project: models.Project{Name: "proj"},
+			Network: models.NetworkConfig{Name: "net"},
 			Services: map[string]models.Service{
 				"api": {Source: models.SourceConfig{Path: "/nonexistent/path/xyz"}},
 			},
@@ -620,11 +455,9 @@ func TestCIUseCase_executeYAML_PullSuccess(t *testing.T) {
 	uc := NewCIUseCase(deps)
 	proj := &YAMLProject{
 		Deps: &models.Deps{
-			SchemaVersion: "2.0",
-			SourceFormat:  models.SourceFormatYAML,
-			Project:       models.Project{Name: "proj"},
-			Network:       models.NetworkConfig{Name: "net"},
-			Services:      map[string]models.Service{},
+			Project:  models.Project{Name: "proj"},
+			Network:  models.NetworkConfig{Name: "net"},
+			Services: map[string]models.Service{},
 			Infra: map[string]models.InfraEntry{
 				"redis": {Inline: &models.Infra{Image: "redis:7"}},
 			},
@@ -657,11 +490,9 @@ func TestCIUseCase_executeYAML_PullFailure(t *testing.T) {
 	uc := NewCIUseCase(deps)
 	proj := &YAMLProject{
 		Deps: &models.Deps{
-			SchemaVersion: "2.0",
-			SourceFormat:  models.SourceFormatYAML,
-			Project:       models.Project{Name: "proj"},
-			Network:       models.NetworkConfig{Name: "net"},
-			Services:      map[string]models.Service{},
+			Project:  models.Project{Name: "proj"},
+			Network:  models.NetworkConfig{Name: "net"},
+			Services: map[string]models.Service{},
 			Infra: map[string]models.InfraEntry{
 				"redis": {Inline: &models.Infra{Image: "redis:7"}},
 			},
@@ -689,11 +520,9 @@ func TestCIUseCase_executeYAML_SkipPull(t *testing.T) {
 	uc := NewCIUseCase(deps)
 	proj := &YAMLProject{
 		Deps: &models.Deps{
-			SchemaVersion: "2.0",
-			SourceFormat:  models.SourceFormatYAML,
-			Project:       models.Project{Name: "proj"},
-			Network:       models.NetworkConfig{Name: "net"},
-			Services:      map[string]models.Service{},
+			Project:  models.Project{Name: "proj"},
+			Network:  models.NetworkConfig{Name: "net"},
+			Services: map[string]models.Service{},
 			Infra: map[string]models.InfraEntry{
 				"redis": {Inline: &models.Infra{Image: "redis:7"}},
 			},

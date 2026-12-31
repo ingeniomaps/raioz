@@ -79,8 +79,3 @@ func (m *StateManagerImpl) BuildServiceStates(
 ) []statepkg.ServiceState {
 	return statepkg.BuildServiceStates(deps, serviceInfos)
 }
-
-// FormatIssues formats alignment issues for display
-func (m *StateManagerImpl) FormatIssues(issues []statepkg.AlignmentIssue) string {
-	return statepkg.FormatIssues(issues)
-}

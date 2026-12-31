@@ -235,20 +235,3 @@ func TestWorkspaceManagerImpl_DeleteWorkspace(t *testing.T) {
 		t.Log("workspace dir still exists — implementation may keep empty root")
 	}
 }
-
-func TestWorkspaceManagerImpl_MigrateLegacyServices(t *testing.T) {
-	setupRaiozHome(t)
-	m := NewWorkspaceManager()
-
-	ws, err := m.Resolve("legacy")
-	if err != nil {
-		t.Fatalf("setup: %v", err)
-	}
-
-	deps := &models.Deps{
-		Services: map[string]models.Service{},
-	}
-	if err := m.MigrateLegacyServices(ws, deps); err != nil {
-		t.Errorf("MigrateLegacyServices: %v", err)
-	}
-}

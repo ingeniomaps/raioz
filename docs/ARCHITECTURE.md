@@ -95,7 +95,7 @@ ADR-017 is the canonical reference for this policy.
 ## Audit log rotation
 
 raioz appends every user-facing event (dep promotion, dev override,
-drift, …) to `audit.log` under `$RAIOZ_HOME` (or its fallback,
+…) to `audit.log` under `$RAIOZ_HOME` (or its fallback,
 `~/.raioz/`). The file is JSONL, one event per line.
 
 `internal/audit/audit.go` rotates at a 10 MiB soft cap: the next
@@ -287,8 +287,7 @@ App layer only sees interfaces. This enables testing with mocks.
 
 `raioz.yaml` (RaiozConfig) is converted to the internal `Deps` struct
 via a bridge layer. This keeps the user-facing config minimal while
-the internal representation stays rich for backward compatibility
-with `.raioz.json`.
+the internal representation stays rich.
 
 ## Architectural invariants
 
@@ -322,8 +321,8 @@ Certificates live in `~/.raioz/certs/<domain>/`.
 `EnsureCerts(domain, extraSANs...)` validates the existing SAN includes
 `<domain>`, `*.<domain>`, AND every route FQDN before reusing — else it
 regenerates. Without the per-domain namespace, a cert issued for
-`acme.localhost` could be reused for `hypixo.dev`. Without the exact
-route FQDNs, an apex hostname like `conorbi.localhost` would rely on the
+`acme.localhost` could be reused for `globex.dev`. Without the exact
+route FQDNs, an apex hostname like `initech.localhost` would rely on the
 `*.localhost` wildcard, which browsers reject (single-label parent) even
 though `curl` accepts it. See ADR-003.
 

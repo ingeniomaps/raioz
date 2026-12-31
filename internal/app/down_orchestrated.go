@@ -9,7 +9,6 @@ import (
 
 	"raioz/internal/audit"
 	"raioz/internal/docker"
-	"raioz/internal/domain/models"
 	"raioz/internal/errors"
 	"raioz/internal/host"
 	"raioz/internal/i18n"
@@ -31,11 +30,7 @@ func (uc *DownUseCase) downOrchestrated(ctx context.Context, opts DownOptions) (
 
 	deps, _, err := uc.deps.ConfigLoader.LoadDeps(configPath)
 	if err != nil || deps == nil {
-		return nil // Cannot load config — fall through to legacy down
-	}
-
-	if deps.SourceFormat != models.SourceFormatYAML {
-		return nil // Not a YAML project — fall through to legacy down
+		return nil // Execute has already reported it
 	}
 
 	// Set naming prefix from workspace
@@ -118,6 +113,7 @@ func (uc *DownUseCase) downOrchestrated(ctx context.Context, opts DownOptions) (
 		// outright to writing garbage (`project:""`, zero time) back.
 		localState.HostPIDs = make(map[string]int)
 		localState.HostConfigs = nil
+		localState.Requested = []string{}
 		if localState.Project == "" {
 			_ = state.RemoveLocalState(projectDir)
 		} else {
@@ -167,6 +163,7 @@ func (uc *DownUseCase) downOrchestrated(ctx context.Context, opts DownOptions) (
 	if localState != nil {
 		localState.HostPIDs = make(map[string]int)
 		localState.HostConfigs = nil
+		localState.Requested = []string{}
 		if localState.Project == "" {
 			_ = state.RemoveLocalState(projectDir)
 		} else {
@@ -301,7 +298,7 @@ func stopExactContainer(ctx context.Context, name string) {
 // stopContainersByPrefix stops and removes raioz-managed containers whose
 // name starts with the given prefix. The name filter is always combined with
 // com.raioz.managed=true so unrelated containers that happen to share a
-// prefix (e.g. a user's own `roax-*` fleet when raioz project is `roa`) are
+// prefix (e.g. a user's own `shopping-*` fleet when raioz project is `shop`) are
 // never touched. Historically this was name-only, which silently killed
 // sibling projects on the same machine.
 func stopContainersByPrefix(ctx context.Context, prefix string) {

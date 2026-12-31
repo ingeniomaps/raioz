@@ -93,6 +93,15 @@ func LoadMetaConfig(path string) (*MetaConfig, bool, error) {
 		return nil, false, fmt.Errorf("read %q: %w", path, err)
 	}
 
+	head := readYAMLHead(data)
+	if err := checkSchemaVersion(path, head.Version); err != nil {
+		if head.Kind != "meta" {
+			// The project loader reports it.
+			return nil, false, nil
+		}
+		return nil, true, err
+	}
+
 	var raw RaiozConfig
 	if err := yaml.Unmarshal(data, &raw); err != nil {
 		return nil, false, fmt.Errorf("parse %q: %w", path, err)

@@ -30,8 +30,8 @@ func TestYAMLServiceProxy_Unmarshal(t *testing.T) {
 		},
 		{
 			name:       "object form sets target and port",
-			yaml:       "proxy:\n  target: hypixo-keycloak\n  port: 8080",
-			wantTarget: "hypixo-keycloak",
+			yaml:       "proxy:\n  target: globex-keycloak\n  port: 8080",
+			wantTarget: "globex-keycloak",
 			wantPort:   8080,
 		},
 		{

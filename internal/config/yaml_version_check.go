@@ -4,46 +4,61 @@ import (
 	"strconv"
 	"strings"
 
+	raiozerrors "raioz/internal/errors"
 	"raioz/internal/i18n"
+
+	"gopkg.in/yaml.v3"
 )
 
-// schemaVersionWarnings returns advisory warnings about the schema
-// version declared (or missing) in the config. ADR-031:
-// the field is now a real gate at warning level. Cases:
-//
-//   - Missing — soft warning, "consider adding".
-//   - Newer than current — loud warning ("fields ignored; update raioz").
-//   - Older than current — loud warning ("run raioz migrate yaml").
-//   - Malformed — loud warning naming the bad value.
-//
-// See docs/CONFIG_REFERENCE.md#versioning for the evolution policy.
+// yamlHead holds the fields that decide how the rest of the file is read.
+type yamlHead struct {
+	Version string `yaml:"version"`
+	Kind    string `yaml:"kind"`
+}
+
+// readYAMLHead runs before the full parse: a newer schema may change a field's
+// type, and that error would hide the real cause. A file that does not parse
+// yields an empty head and is reported by the full parse.
+func readYAMLHead(data []byte) yamlHead {
+	var head yamlHead
+	if err := yaml.Unmarshal(data, &head); err != nil {
+		return yamlHead{}
+	}
+	return head
+}
+
+// checkSchemaVersion refuses a declared schema this binary does not implement
+// (ADR-031). An absent version is accepted; schemaVersionWarnings nudges.
+func checkSchemaVersion(path, declared string) error {
+	if declared == "" {
+		return nil
+	}
+	cmp, ok := compareSchemaVersion(declared, CurrentSchemaVersion)
+	if ok && cmp == 0 {
+		return nil
+	}
+	msg := i18n.T("error.schema_version_unknown", declared, CurrentSchemaVersion)
+	hint := i18n.T("error.schema_version_unknown.suggestion", CurrentSchemaVersion)
+	if ok && cmp > 0 {
+		msg = i18n.T("error.schema_version_newer", declared, CurrentSchemaVersion)
+		hint = i18n.T("error.schema_version_newer.suggestion")
+	}
+	return raiozerrors.New(raiozerrors.ErrCodeSchemaValidation, msg).
+		WithContext("path", path).
+		WithSuggestion(hint)
+}
+
+// schemaVersionWarnings suggests declaring the version when it is missing.
 func schemaVersionWarnings(cfg *RaiozConfig) []string {
-	if cfg == nil {
+	if cfg == nil || cfg.Version != "" {
 		return nil
 	}
-	if cfg.Version == "" {
-		return []string{i18n.T("warning.version_missing", CurrentSchemaVersion)}
-	}
-	cmp, ok := compareSchemaVersion(cfg.Version, CurrentSchemaVersion)
-	if !ok {
-		return []string{i18n.T("warning.version_malformed",
-			cfg.Version, CurrentSchemaVersion, CurrentSchemaVersion)}
-	}
-	switch {
-	case cmp == 0:
-		return nil
-	case cmp > 0:
-		return []string{i18n.T("warning.version_newer", cfg.Version, CurrentSchemaVersion)}
-	default:
-		return []string{i18n.T("warning.version_older", cfg.Version, CurrentSchemaVersion)}
-	}
+	return []string{i18n.T("warning.version_missing", CurrentSchemaVersion)}
 }
 
 // compareSchemaVersion parses both values as non-negative integers and
-// returns -1 / 0 / +1 like strings.Compare. The boolean is false when
-// either value isn't a recognized schema number — callers branch into
-// a "malformed" warning. Strings like "1.0" or "v1" fail by design;
-// the schema number is an integer and the doc says so.
+// returns -1 / 0 / +1 like strings.Compare. The boolean is false when either
+// value is not an integer: "1.0" and "v1" fail by design.
 func compareSchemaVersion(declared, current string) (int, bool) {
 	d, err := strconv.Atoi(strings.TrimSpace(declared))
 	if err != nil || d < 0 {

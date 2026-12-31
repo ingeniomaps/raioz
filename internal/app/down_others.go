@@ -35,8 +35,7 @@ func (uc *DownUseCase) downOtherProjectsOnly(
 			).WithError(baseErr)
 		}
 		if cwdDeps == nil {
-			output.PrintWarning(i18n.T("output.config_load_fallback"))
-			return nil
+			return noProjectError(uc.deps, opts.ConfigPath)
 		}
 		_, err := DownConflictingProjects(ctx, cwdDeps, baseDir,
 			approveStopping(opts.Yes, reasonConflicting))

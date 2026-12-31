@@ -18,7 +18,7 @@ func NewConfigLoader() interfaces.ConfigLoader {
 }
 
 // LoadDeps loads dependencies configuration from a file.
-// Supports raioz.yaml (new), .raioz.json (legacy), and auto-detect mode (no file).
+// Supports raioz.yaml and auto-detect mode (no file).
 func (l *ConfigLoaderImpl) LoadDeps(configPath string) (*models.Deps, []string, error) {
 	// Auto-detect mode: no config file found
 	if configPath == ":auto:" {
@@ -31,7 +31,7 @@ func (l *ConfigLoaderImpl) LoadDeps(configPath string) (*models.Deps, []string, 
 	if config.IsYAMLConfig(configPath) {
 		return config.LoadDepsFromYAML(configPath)
 	}
-	// JSON path. LoadDeps emits its own deprecation banner (ADR-038).
+	// Anything else is a .raioz.json: LoadDeps says how to convert it (ADR-038).
 	return config.LoadDeps(configPath)
 }
 
@@ -72,23 +72,4 @@ func (l *ConfigLoaderImpl) FilterIgnoredServices(deps *models.Deps) (*models.Dep
 // CheckIgnoredDependencies checks if ignored services are dependencies of active services
 func (l *ConfigLoaderImpl) CheckIgnoredDependencies(deps *models.Deps, ignoredServices []string) map[string][]string {
 	return config.CheckIgnoredDependencies(deps, ignoredServices)
-}
-
-// DetectMissingDependencies detects dependencies that are required but not defined
-func (l *ConfigLoaderImpl) DetectMissingDependencies(
-	deps *models.Deps, pathResolver func(string, models.Service) string,
-) ([]models.MissingDependency, error) {
-	return config.DetectMissingDependencies(deps, pathResolver)
-}
-
-// DetectDependencyConflicts detects conflicts between root and service deps
-func (l *ConfigLoaderImpl) DetectDependencyConflicts(
-	deps *models.Deps, pathResolver func(string, models.Service) string,
-) ([]models.DependencyConflict, error) {
-	return config.DetectDependencyConflicts(deps, pathResolver)
-}
-
-// FindServiceConfig finds and loads configuration from a service's .raioz.json
-func (l *ConfigLoaderImpl) FindServiceConfig(servicePath string) (*models.Deps, string, error) {
-	return config.FindServiceConfig(servicePath)
 }

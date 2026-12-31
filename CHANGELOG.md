@@ -835,7 +835,7 @@ shipped.
   - Regression covered by a new `TestStopServiceWithCommandKillsProcessGroup`
     that reproduces the `sh -c 'sleep 60 & wait'` tree and
     asserts the grandchild dies post-stop. Caught by issue 019
-    against `hypixo/ui/web` (Next.js 16 dev).
+    against `globex/ui/web` (Next.js 16 dev).
 
 ## [0.8.2] - 2026-05-16
 
@@ -1737,7 +1737,7 @@ and sub-projects can be brought up in parallel without fighting for
 the workspace lock. Plus a round of selective-command UX (`raioz
 down`/`restart`/`status` accept names), the lint baseline migrated
 from golangci-lint v1 → v2, and a batch of fixes around proxy / status
-/ host-launcher edge cases that surfaced in the keycloak and dropi
+/ host-launcher edge cases that surfaced in the keycloak and storefront
 pilots.
 
 ### Added

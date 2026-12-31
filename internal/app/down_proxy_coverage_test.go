@@ -701,7 +701,7 @@ func TestDownUseCase_stopProxy_LiveRouteTargetKeepsRouteFile(t *testing.T) {
 		listProjectsWithRoutesFunc: func() []string { return []string{"keycloak"} },
 		remainingProjectsFunc:      func() int { return 1 },
 		projectDirForFunc:          func(string) string { return siblingDir },
-		routeTargetsForFunc:        func(string) []string { return []string{"gouduet-keycloak"} },
+		routeTargetsForFunc:        func(string) []string { return []string{"hooli-keycloak"} },
 	}
 	deps := &Dependencies{
 		ProxyManager: proxy,
@@ -709,7 +709,7 @@ func TestDownUseCase_stopProxy_LiveRouteTargetKeepsRouteFile(t *testing.T) {
 			LoadDepsFunc: func(string) (*models.Deps, []string, error) {
 				return &models.Deps{
 					Project:   models.Project{Name: "alpha"},
-					Workspace: "gouduet",
+					Workspace: "hooli",
 				}, nil, nil
 			},
 		},
@@ -723,7 +723,7 @@ func TestDownUseCase_stopProxy_LiveRouteTargetKeepsRouteFile(t *testing.T) {
 	if stopCalled {
 		t.Error("proxy must stay alive: the sibling's route-target container is running")
 	}
-	if len(probedTargets) != 1 || probedTargets[0] != "gouduet-keycloak" {
+	if len(probedTargets) != 1 || probedTargets[0] != "hooli-keycloak" {
 		t.Errorf("expected the persisted route target to be probed, got %v", probedTargets)
 	}
 }
@@ -764,7 +764,7 @@ func TestDownUseCase_stopProxy_RouteTargetProbeErrorKeepsFile(t *testing.T) {
 		listProjectsWithRoutesFunc: func() []string { return []string{"keycloak"} },
 		remainingProjectsFunc:      func() int { return 1 },
 		projectDirForFunc:          func(string) string { return siblingDir },
-		routeTargetsForFunc:        func(string) []string { return []string{"gouduet-keycloak"} },
+		routeTargetsForFunc:        func(string) []string { return []string{"hooli-keycloak"} },
 	}
 	deps := &Dependencies{
 		ProxyManager: proxy,
@@ -772,7 +772,7 @@ func TestDownUseCase_stopProxy_RouteTargetProbeErrorKeepsFile(t *testing.T) {
 			LoadDepsFunc: func(string) (*models.Deps, []string, error) {
 				return &models.Deps{
 					Project:   models.Project{Name: "alpha"},
-					Workspace: "gouduet",
+					Workspace: "hooli",
 				}, nil, nil
 			},
 		},
@@ -877,7 +877,7 @@ func TestDownUseCase_stopProxy_ForceRespectsLiveRouteTargetSibling(t *testing.T)
 	hostPIDAliveFn = func(int) bool { return false }
 	anyContainerRunningFn = func(_ context.Context, names []string) (bool, error) {
 		for _, n := range names {
-			if n == "gouduet-keycloak" {
+			if n == "hooli-keycloak" {
 				return true, nil
 			}
 		}
@@ -896,7 +896,7 @@ func TestDownUseCase_stopProxy_ForceRespectsLiveRouteTargetSibling(t *testing.T)
 		listProjectsWithRoutesFunc: func() []string { return []string{"keycloak"} },
 		remainingProjectsFunc:      func() int { return 1 },
 		projectDirForFunc:          func(string) string { return "" },
-		routeTargetsForFunc:        func(string) []string { return []string{"gouduet-keycloak"} },
+		routeTargetsForFunc:        func(string) []string { return []string{"hooli-keycloak"} },
 	}
 	deps := &Dependencies{
 		ProxyManager: proxy,
@@ -904,7 +904,7 @@ func TestDownUseCase_stopProxy_ForceRespectsLiveRouteTargetSibling(t *testing.T)
 			LoadDepsFunc: func(string) (*models.Deps, []string, error) {
 				return &models.Deps{
 					Project:   models.Project{Name: "alpha"},
-					Workspace: "gouduet",
+					Workspace: "hooli",
 				}, nil, nil
 			},
 		},

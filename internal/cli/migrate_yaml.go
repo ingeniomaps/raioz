@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 
@@ -29,11 +30,7 @@ var migrateYAMLCmd = &cobra.Command{
 			from = ".raioz.json"
 		}
 
-		// Load old config via the migration-only loader. config.LoadDeps
-		// itself hard-errors on .raioz.json since v0.9 (ADR-038); the
-		// migration command keeps a dedicated parsing path because it
-		// IS the way users get off the legacy format.
-		deps, _, err := config.LoadDepsForMigration(from)
+		deps, err := loadLegacyJSON(from)
 		if err != nil {
 			return fmt.Errorf("failed to load %s: %w", from, err)
 		}
@@ -149,4 +146,41 @@ func depsToYAMLConfig(deps *models.Deps) config.RaiozConfig {
 	}
 
 	return cfg
+}
+
+// loadLegacyJSON reads a `.raioz.json`. It stays private to this package on
+// purpose: `raioz migrate yaml` is the only command that may read the format
+// (ADR-038).
+func loadLegacyJSON(path string) (*models.Deps, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, fmt.Errorf("read legacy config %q: %w", path, err)
+	}
+
+	var legacy struct {
+		// The oldest files declared the network inside the project.
+		Project struct {
+			Name    string               `json:"name"`
+			Network models.NetworkConfig `json:"network"`
+		} `json:"project"`
+		Network   models.NetworkConfig         `json:"network"`
+		Workspace string                       `json:"workspace"`
+		Services  map[string]models.Service    `json:"services"`
+		Infra     map[string]models.InfraEntry `json:"infra"`
+	}
+	if err := json.Unmarshal(data, &legacy); err != nil {
+		return nil, fmt.Errorf("parse legacy config %q: %w", path, err)
+	}
+
+	network := legacy.Network
+	if network.Name == "" {
+		network = legacy.Project.Network
+	}
+	return &models.Deps{
+		Workspace: legacy.Workspace,
+		Network:   network,
+		Project:   models.Project{Name: legacy.Project.Name},
+		Services:  legacy.Services,
+		Infra:     legacy.Infra,
+	}, nil
 }

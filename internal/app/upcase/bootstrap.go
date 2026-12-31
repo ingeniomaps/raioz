@@ -36,7 +36,7 @@ func (uc *UseCase) bootstrap(ctx context.Context, configPath string) (*bootstrap
 			errors.ErrCodeInvalidConfig,
 			i18n.T("error.config_load_from", configPath),
 		).WithSuggestion(
-			i18n.T("error.config_load_from_suggestion"),
+			errors.SuggestionOr(err, i18n.T("error.config_load_from_suggestion")),
 		).WithContext(
 			"config_path", configPath,
 		).WithError(err)

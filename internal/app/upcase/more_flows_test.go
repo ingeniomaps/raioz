@@ -323,8 +323,7 @@ func TestSaveStateWritesRoot(t *testing.T) {
 		Infra:    map[string]models.InfraEntry{},
 	}
 	err := uc.saveState(
-		context.Background(), deps, ws, "",
-		nil, nil, nil, nil,
+		context.Background(), deps, ws, nil,
 	)
 	if err != nil {
 		t.Errorf("unexpected error: %v", err)

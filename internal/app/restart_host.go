@@ -108,6 +108,9 @@ func (uc *RestartUseCase) restartHostService(
 			Project:  proj.ProjectName,
 		}
 	}
+	if localState.Requested != nil {
+		localState.AddRequested([]string{name}, false)
+	}
 	if newPID > 0 {
 		localState.SetHostPID(name, newPID, svcCtx.ConfigFingerprint)
 	} else {

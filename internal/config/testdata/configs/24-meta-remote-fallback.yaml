@@ -5,7 +5,7 @@
 
 version: "1"
 kind: meta
-workspace: oim
+workspace: orders
 
 projects:
   # Remote-only: dev has no access to this repo, traffic gets proxied
@@ -16,7 +16,7 @@ projects:
   # Git + remote: clone is attempted first; if it fails (auth, network)
   # the bootstrap falls back to the remote URL.
   - path: ./bff
-    git: git@github.com:cubiko/oim-bff.git
+    git: git@github.com:example-org/orders-bff.git
     remote: https://bff.staging.acme.dev
     auth: gh
 

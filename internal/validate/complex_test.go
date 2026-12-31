@@ -230,9 +230,8 @@ func TestValidateComplexConfiguration(t *testing.T) {
 		{
 			name: "valid minimal config",
 			deps: &models.Deps{
-				SchemaVersion: "1.0",
-				Network:       models.NetworkConfig{Name: "test-net"},
-				Project:       models.Project{Name: "test"},
+				Network: models.NetworkConfig{Name: "test-net"},
+				Project: models.Project{Name: "test"},
 				Services: map[string]models.Service{
 					"web": {
 						Source: models.SourceConfig{Kind: "image", Image: "nginx", Tag: "latest"},
@@ -247,10 +246,9 @@ func TestValidateComplexConfiguration(t *testing.T) {
 		{
 			name: "invalid profile fails complex",
 			deps: &models.Deps{
-				SchemaVersion: "1.0",
-				Network:       models.NetworkConfig{Name: "test-net"},
-				Project:       models.Project{Name: "test"},
-				Profiles:      []string{"BadProfile"},
+				Network:  models.NetworkConfig{Name: "test-net"},
+				Project:  models.Project{Name: "test"},
+				Profiles: []string{"BadProfile"},
 				Services: map[string]models.Service{
 					"web": {
 						Source: models.SourceConfig{Kind: "image", Image: "nginx", Tag: "latest"},
@@ -264,9 +262,8 @@ func TestValidateComplexConfiguration(t *testing.T) {
 		{
 			name: "invalid env reference fails complex",
 			deps: &models.Deps{
-				SchemaVersion: "1.0",
-				Network:       models.NetworkConfig{Name: "test-net"},
-				Project:       models.Project{Name: "test"},
+				Network: models.NetworkConfig{Name: "test-net"},
+				Project: models.Project{Name: "test"},
 				Services: map[string]models.Service{
 					"web": {
 						Source: models.SourceConfig{Kind: "image", Image: "nginx", Tag: "latest"},

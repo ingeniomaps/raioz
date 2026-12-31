@@ -1,10 +1,6 @@
 package config
 
 import (
-	"encoding/json"
-	"fmt"
-	"os"
-
 	"raioz/internal/domain/models"
 	raiozerrors "raioz/internal/errors"
 	"raioz/internal/i18n"
@@ -22,29 +18,10 @@ type (
 	ServiceCommands     = models.ServiceCommands
 	SourceConfig        = models.SourceConfig
 	DockerConfig        = models.DockerConfig
-	SourceFormat        = models.SourceFormat
 )
 
-// Re-exports so callers stay on the config package surface.
-const (
-	SourceFormatLegacyJSON = models.SourceFormatLegacyJSON
-	SourceFormatYAML       = models.SourceFormatYAML
-)
-
-// LegacyProject mirrors the old config shape where network lived inside
-// project. Used solely by the JSON-for-migration loader to translate to
-// the current layout.
-type LegacyProject struct {
-	Name     string           `json:"name"`
-	Network  NetworkConfig    `json:"network,omitempty"`
-	Commands *ProjectCommands `json:"commands,omitempty"`
-	Env      *EnvValue        `json:"env,omitempty"`
-}
-
-// LoadDeps hard-errors on `.raioz.json` (ADR-038, v0.9). The legacy
-// loader is no longer wired into the up/down/status flows. The only
-// supported path to read a JSON config is LoadDepsForMigration, called
-// by `raioz migrate yaml`.
+// LoadDeps rejects a `.raioz.json` and points at `raioz migrate yaml`, the
+// only command that can read one (ADR-038).
 func LoadDeps(path string) (*Deps, []string, error) {
 	return nil, nil, raiozerrors.New(
 		raiozerrors.ErrCodeLegacyJSONFormat,
@@ -54,71 +31,10 @@ func LoadDeps(path string) (*Deps, []string, error) {
 		WithSuggestion(i18n.T("error.json_format_removed.suggestion"))
 }
 
-// LoadDepsForMigration parses a `.raioz.json` file. The only supported
-// caller is `raioz migrate yaml`. Per ADR-038, every other code path
-// loads YAML via LoadDepsFromYAML; the gate at LoadDeps ensures that.
-// At v1.0 this helper is privatised and migrate gets its own bespoke
-// mini-loader (see ADR-038 § v1.0).
-func LoadDepsForMigration(path string) (*Deps, []string, error) {
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return nil, nil, fmt.Errorf("read legacy config %q: %w", path, err)
-	}
-
-	warnings, err := CheckDeprecatedFields(data)
-	if err != nil {
-		warnings = []string{}
-	}
-
-	var legacyStruct struct {
-		Project            LegacyProject         `json:"project"`
-		Network            NetworkConfig         `json:"network,omitempty"`
-		SchemaVersion      string                `json:"schemaVersion"`
-		Workspace          string                `json:"workspace,omitempty"`
-		Profiles           []string              `json:"profiles,omitempty"`
-		Services           map[string]Service    `json:"services"`
-		Infra              map[string]InfraEntry `json:"infra"`
-		Env                EnvConfig             `json:"env"`
-		ProjectComposePath string                `json:"projectComposePath,omitempty"`
-	}
-	if err := json.Unmarshal(data, &legacyStruct); err != nil {
-		return nil, nil, fmt.Errorf("parse legacy config %q: %w", path, err)
-	}
-	if legacyStruct.Infra == nil {
-		legacyStruct.Infra = make(map[string]InfraEntry)
-	}
-
-	deps := Deps{
-		SchemaVersion: legacyStruct.SchemaVersion,
-		SourceFormat:  SourceFormatLegacyJSON,
-		Workspace:     legacyStruct.Workspace,
-		Project: Project{
-			Name:     legacyStruct.Project.Name,
-			Commands: legacyStruct.Project.Commands,
-			Env:      legacyStruct.Project.Env,
-		},
-		Profiles:           legacyStruct.Profiles,
-		Services:           legacyStruct.Services,
-		Infra:              legacyStruct.Infra,
-		Env:                legacyStruct.Env,
-		ProjectComposePath: legacyStruct.ProjectComposePath,
-	}
-
-	if legacyStruct.Network.Name != "" {
-		deps.Network = legacyStruct.Network
-	} else if legacyStruct.Project.Network.Name != "" {
-		deps.Network = legacyStruct.Project.Network
-	}
-
-	return &deps, warnings, nil
-}
-
 // FilterByProfile filters services and infra by the given profile.
 // Services/infra with no profiles are always included; otherwise only those matching the profile are included.
 func FilterByProfile(deps *Deps, profile string) *Deps {
 	filtered := &Deps{
-		SchemaVersion:      deps.SchemaVersion,
-		SourceFormat:       deps.SourceFormat,
 		Workspace:          deps.Workspace,
 		Network:            deps.Network,
 		Project:            deps.Project,
@@ -178,8 +94,6 @@ func FilterByProfiles(deps *Deps, profiles []string) *Deps {
 		allowed[p] = true
 	}
 	filtered := &Deps{
-		SchemaVersion:      deps.SchemaVersion,
-		SourceFormat:       deps.SourceFormat,
 		Workspace:          deps.Workspace,
 		Network:            deps.Network,
 		Project:            deps.Project,

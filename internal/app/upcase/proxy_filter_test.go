@@ -72,7 +72,7 @@ func TestShouldProxy_ServiceOverrideStillProxied(t *testing.T) {
 	deps := &models.Deps{
 		Services: map[string]models.Service{
 			"keycloak": {ProxyOverride: &models.ServiceProxyOverride{
-				Target: "hypixo-keycloak", Port: 8080,
+				Target: "globex-keycloak", Port: 8080,
 			}},
 		},
 		Infra: map[string]models.InfraEntry{},

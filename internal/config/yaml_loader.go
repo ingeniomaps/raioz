@@ -28,6 +28,10 @@ func LoadYAML(path string) (*RaiozConfig, error) {
 		return nil, err
 	}
 
+	if err := checkSchemaVersion(path, readYAMLHead(data).Version); err != nil {
+		return nil, err
+	}
+
 	var cfg RaiozConfig
 	if err := yaml.Unmarshal(data, &cfg); err != nil {
 		return nil, fmt.Errorf(

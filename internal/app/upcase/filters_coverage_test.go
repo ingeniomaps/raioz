@@ -34,8 +34,7 @@ func TestApplyFiltersWithOnlyExisting(t *testing.T) {
 	initI18nUp(t)
 
 	deps := &models.Deps{
-		SchemaVersion: "1.0",
-		Project:       models.Project{Name: "test"},
+		Project: models.Project{Name: "test"},
 		Services: map[string]models.Service{
 			"api":    {Source: models.SourceConfig{Kind: "image"}},
 			"web":    {Source: models.SourceConfig{Kind: "image"}},
@@ -69,8 +68,7 @@ func TestApplyFiltersWithOnlyNotFound(t *testing.T) {
 	initI18nUp(t)
 
 	deps := &models.Deps{
-		SchemaVersion: "1.0",
-		Project:       models.Project{Name: "test"},
+		Project: models.Project{Name: "test"},
 		Services: map[string]models.Service{
 			"api": {Source: models.SourceConfig{Kind: "image"}},
 		},
@@ -98,9 +96,8 @@ func TestApplyFiltersWithDefaultProfiles(t *testing.T) {
 	initI18nUp(t)
 
 	deps := &models.Deps{
-		SchemaVersion: "1.0",
-		Project:       models.Project{Name: "test"},
-		Profiles:      []string{"backend"},
+		Project:  models.Project{Name: "test"},
+		Profiles: []string{"backend"},
 		Services: map[string]models.Service{
 			"api": {Source: models.SourceConfig{Kind: "image"}, Profiles: []string{"backend"}},
 			"web": {Source: models.SourceConfig{Kind: "image"}, Profiles: []string{"frontend"}},
@@ -137,9 +134,8 @@ func TestApplyFiltersDefaultProfilesEmpty(t *testing.T) {
 	initI18nUp(t)
 
 	deps := &models.Deps{
-		SchemaVersion: "1.0",
-		Project:       models.Project{Name: "test"},
-		Profiles:      []string{"nonexistent"},
+		Project:  models.Project{Name: "test"},
+		Profiles: []string{"nonexistent"},
 		Services: map[string]models.Service{
 			"api": {Source: models.SourceConfig{Kind: "image"}},
 		},
@@ -195,7 +191,6 @@ func TestApplyFiltersDisabledByFlags(t *testing.T) {
 	initI18nUp(t)
 
 	deps := &models.Deps{
-		SchemaVersion: "1.0",
 		Project: models.Project{
 			Name:     "test",
 			Commands: &models.ProjectCommands{Up: "make up"},
@@ -236,7 +231,6 @@ func TestApplyFiltersOnlyProjectCommands(t *testing.T) {
 	initI18nUp(t)
 
 	deps := &models.Deps{
-		SchemaVersion: "1.0",
 		Project: models.Project{
 			Name: "cmd-only",
 			Commands: &models.ProjectCommands{

@@ -16,7 +16,7 @@ import (
 // ResolveProjectEnv resolves project.env configuration.
 // If project.env is ["."], uses .env in project directory as primary (read-only if exists).
 // If .env doesn't exist, creates it normally.
-// projectDir is the directory where .raioz.json is located.
+// projectDir is the directory where raioz.yaml is located.
 func ResolveProjectEnv(ws *workspace.Workspace, deps *models.Deps, projectDir string) (string, error) {
 	if deps.Project.Env == nil {
 		return "", nil
@@ -113,7 +113,7 @@ func ResolveProjectEnv(ws *workspace.Workspace, deps *models.Deps, projectDir st
 // ResolveEnvFiles resolves and returns paths to env files for a service or infra.
 // When includeProjectLevel is false (for services/infra), only global + service/infra env are included.
 // When includeProjectLevel is true, global + projectEnvPath + env.files + envFiles are included.
-// projectDir is the directory where .raioz.json is located.
+// projectDir is the directory where raioz.yaml is located.
 func ResolveEnvFiles(
 	ws *workspace.Workspace,
 	deps *models.Deps,

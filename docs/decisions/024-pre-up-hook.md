@@ -22,7 +22,7 @@ dependencies:
 pre: make createdb
 ```
 
-The `make createdb` script connects to `hypixo-postgres` (a
+The `make createdb` script connects to `globex-postgres` (a
 container spawned by the keycloak sibling project) and runs `CREATE
 DATABASE`. The pre-hook ran first, the sibling-spawn had not yet
 happened, DNS lookup failed, and `raioz up` aborted before keycloak
@@ -97,7 +97,7 @@ configs are not regressed — `preUp:` is opt-in.
 
 The hook runs on the host via `sh -c`. The host doesn't share the
 Docker network's DNS, so `make createdb` cannot reach the dep by
-its container name (`hypixo-postgres`). It must use the published
+its container name (`globex-postgres`). It must use the published
 host port (`localhost:5432`) or run the command inside a container
 (`docker exec <dep> psql ...`). Documented in CONFIG_REFERENCE.md
 and surfaced in the `PreUpHookFailed` error's suggestion block.
@@ -134,7 +134,7 @@ Landed in this commit:
 ### Positive
 
 - Sibling-deps consumers can run bootstrap that talks to their
-  dependencies without containerizing the dev loop. The hypixo
+  dependencies without containerizing the dev loop. The globex
   reproduction case becomes a single-line config addition.
 - The two phases (preparation-local vs preparation-of-deps) get
   distinct verbs, so config intent is readable at a glance.

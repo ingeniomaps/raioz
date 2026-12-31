@@ -135,38 +135,3 @@ func TestConfigLoaderImpl_CheckIgnoredDependencies(t *testing.T) {
 		t.Error("expected non-nil map")
 	}
 }
-
-func TestConfigLoaderImpl_DetectMissingDependencies(t *testing.T) {
-	loader := NewConfigLoader()
-	deps := &configpkg.Deps{
-		Services: map[string]configpkg.Service{},
-	}
-	resolver := func(name string, svc configpkg.Service) string { return "" }
-	_, err := loader.DetectMissingDependencies(deps, resolver)
-	if err != nil {
-		t.Errorf("unexpected error: %v", err)
-	}
-}
-
-func TestConfigLoaderImpl_DetectDependencyConflicts(t *testing.T) {
-	loader := NewConfigLoader()
-	deps := &configpkg.Deps{
-		Services: map[string]configpkg.Service{},
-	}
-	resolver := func(name string, svc configpkg.Service) string { return "" }
-	_, err := loader.DetectDependencyConflicts(deps, resolver)
-	if err != nil {
-		t.Errorf("unexpected error: %v", err)
-	}
-}
-
-func TestConfigLoaderImpl_FindServiceConfig_NotFound(t *testing.T) {
-	loader := NewConfigLoader()
-	dir := t.TempDir()
-	// No .raioz.json in the dir — expect not found behavior
-	_, _, err := loader.FindServiceConfig(dir)
-	if err == nil {
-		// Some implementations return empty instead of error; tolerate both.
-		t.Log("no error returned for missing config — tolerated")
-	}
-}

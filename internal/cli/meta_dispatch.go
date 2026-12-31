@@ -6,6 +6,7 @@ import (
 
 	"raioz/internal/app"
 	"raioz/internal/config"
+	"raioz/internal/errors"
 	"raioz/internal/i18n"
 	infraproxy "raioz/internal/infra/proxy"
 	"raioz/internal/output"
@@ -80,6 +81,19 @@ func tryHandleMeta(
 		return true, fmt.Errorf("meta %s: one or more projects failed", subCmd)
 	}
 	return true, nil
+}
+
+// rejectProfileOnMeta refuses `--profile` on a meta config, where only
+// `--meta-profile` selects anything.
+func rejectProfileOnMeta(configPath, profile string) error {
+	if profile == "" || configPath == "" || configPath == AutoDetectMarker {
+		return nil
+	}
+	if _, isMeta, _ := config.LoadMetaConfig(configPath); !isMeta {
+		return nil
+	}
+	return errors.New(errors.ErrCodeInvalidField, i18n.T("error.profile_on_meta")).
+		WithSuggestion(i18n.T("error.profile_on_meta_suggestion", profile))
 }
 
 func printMetaSummary(subCmd string, summary app.MetaSummaryList) {

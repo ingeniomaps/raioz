@@ -65,6 +65,7 @@ func (uc *UseCase) startServices(ctx context.Context, p startServicesParams) err
 		svcCtx := uc.buildStartContext(name, svc, detection, p)
 
 		if err := p.dispatcher.Start(ctx, svcCtx); err != nil {
+			recordRequested(p.projectDir, p.deps)
 			savePartialHostPIDs(p.projectDir, p.deps.Project.Name, p.deps.Workspace,
 				p.networkName, p.dispatcher, started, p.detections, p.deferredDeps)
 			return errors.ServiceStartFailed(name, string(detection.Runtime), err)

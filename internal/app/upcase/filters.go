@@ -33,27 +33,12 @@ func (uc *UseCase) applyFilters(deps *models.Deps, profile string, only []string
 		).WithError(err)
 	}
 
-	// raioz.yaml has no profiles: the flag belongs to the legacy format.
-	// Say so instead of accepting any name and changing nothing.
-	if profile != "" && deps.SourceFormat == models.SourceFormatYAML {
-		output.PrintWarning(i18n.T("up.profile_ignored", profile))
-		profile = ""
+	deps, err := filterByProfile(deps, profile, only)
+	if err != nil {
+		return nil, err
 	}
 
-	// Filter by profile first
-	if profile != "" {
-		deps = uc.deps.ConfigLoader.FilterByProfile(deps, profile)
-		if len(deps.Services) == 0 && len(deps.Infra) == 0 {
-			return nil, errors.New(
-				errors.ErrCodeInvalidConfig,
-				i18n.T("error.no_services_for_profile", profile),
-			).WithSuggestion(
-				i18n.T("error.no_services_for_profile_suggestion"),
-			)
-		}
-		output.PrintInfo(i18n.T("up.validate.using_profile", profile))
-	} else if len(deps.Profiles) > 0 {
-		// Default profiles from config: raioz up without --profile uses these
+	if len(deps.Profiles) > 0 {
 		deps = uc.deps.ConfigLoader.FilterByProfiles(deps, deps.Profiles)
 		if len(deps.Services) == 0 && len(deps.Infra) == 0 {
 			return nil, errors.New(
@@ -69,7 +54,7 @@ func (uc *UseCase) applyFilters(deps *models.Deps, profile string, only []string
 	// Apply feature flags and mocks
 	originalServiceCount := len(deps.Services)
 	var mockServices []string
-	deps, mockServices = uc.deps.ConfigLoader.FilterByFeatureFlags(deps, profile, envVars)
+	deps, mockServices = uc.deps.ConfigLoader.FilterByFeatureFlags(deps, "", envVars)
 	filteredCount := originalServiceCount - len(deps.Services)
 	if filteredCount > 0 {
 		output.PrintInfo(i18n.T("up.validate.disabled_by_flags", filteredCount))

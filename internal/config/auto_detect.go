@@ -129,13 +129,11 @@ func AutoDetect(dir string) (*Deps, error) {
 	blank()
 
 	return &Deps{
-		SchemaVersion: "2.0",
-		SourceFormat:  SourceFormatYAML,
-		Project:       Project{Name: projectName},
-		Network:       NetworkConfig{Name: projectName + "-net"},
-		Services:      services,
-		Infra:         infra,
-		ProjectRoot:   absDir,
+		Project:     Project{Name: projectName},
+		Network:     NetworkConfig{Name: projectName + "-net"},
+		Services:    services,
+		Infra:       infra,
+		ProjectRoot: absDir,
 	}, nil
 }
 

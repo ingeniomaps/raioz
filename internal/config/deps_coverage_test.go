@@ -2,8 +2,6 @@ package config
 
 import (
 	"encoding/json"
-	"os"
-	"path/filepath"
 	"testing"
 )
 
@@ -42,34 +40,6 @@ func TestHasExplicitWorkspace(t *testing.T) {
 				t.Errorf("HasExplicitWorkspace() = %v, want %v", got, tt.want)
 			}
 		})
-	}
-}
-
-func TestLoadDepsForMigration(t *testing.T) {
-	tmpDir := t.TempDir()
-	cfg := map[string]interface{}{
-		"project":  map[string]interface{}{"name": "legacy-project"},
-		"services": map[string]interface{}{},
-	}
-	data, _ := json.Marshal(cfg)
-	path := filepath.Join(tmpDir, ".raioz.json")
-	if err := os.WriteFile(path, data, 0o644); err != nil {
-		t.Fatalf("write: %v", err)
-	}
-
-	deps, _, err := LoadDepsForMigration(path)
-	if err != nil {
-		t.Fatalf("LoadDepsForMigration() error = %v", err)
-	}
-	if deps.Project.Name != "legacy-project" {
-		t.Errorf("project name = %q, want %q", deps.Project.Name, "legacy-project")
-	}
-}
-
-func TestLoadDepsForMigration_FileNotFound(t *testing.T) {
-	_, _, err := LoadDepsForMigration("/nonexistent/file.json")
-	if err == nil {
-		t.Error("expected error for nonexistent file")
 	}
 }
 
@@ -328,74 +298,5 @@ func TestInfraEntry_MarshalJSON_Empty(t *testing.T) {
 	}
 	if string(data) != "null" {
 		t.Errorf("expected null, got %s", data)
-	}
-}
-
-func TestLoadDeps_WithWorkspace(t *testing.T) {
-	tmpDir := t.TempDir()
-	cfg := map[string]interface{}{
-		"workspace": "acme-corp",
-		"project":   map[string]interface{}{"name": "api"},
-		"services":  map[string]interface{}{},
-	}
-	data, _ := json.Marshal(cfg)
-	path := filepath.Join(tmpDir, ".raioz.json")
-	os.WriteFile(path, data, 0o644)
-
-	deps, _, err := LoadDepsForMigration(path)
-	if err != nil {
-		t.Fatalf("LoadDeps: %v", err)
-	}
-	if deps.Workspace != "acme-corp" {
-		t.Errorf("workspace = %q, want %q", deps.Workspace, "acme-corp")
-	}
-	if deps.GetWorkspaceName() != "acme-corp" {
-		t.Errorf("GetWorkspaceName = %q, want %q", deps.GetWorkspaceName(), "acme-corp")
-	}
-	if !deps.HasExplicitWorkspace() {
-		t.Error("HasExplicitWorkspace should be true")
-	}
-}
-
-func TestLoadDeps_LegacyNetworkInProject(t *testing.T) {
-	tmpDir := t.TempDir()
-	cfg := `{
-		"project": {
-			"name": "test",
-			"network": "legacy-net"
-		},
-		"services": {}
-	}`
-	path := filepath.Join(tmpDir, ".raioz.json")
-	os.WriteFile(path, []byte(cfg), 0o644)
-
-	deps, _, err := LoadDepsForMigration(path)
-	if err != nil {
-		t.Fatalf("LoadDeps: %v", err)
-	}
-	if deps.Network.Name != "legacy-net" {
-		t.Errorf("network name = %q, want %q", deps.Network.Name, "legacy-net")
-	}
-}
-
-func TestLoadDeps_RootNetworkTakesPrecedence(t *testing.T) {
-	tmpDir := t.TempDir()
-	cfg := `{
-		"project": {
-			"name": "test",
-			"network": "legacy-net"
-		},
-		"network": "root-net",
-		"services": {}
-	}`
-	path := filepath.Join(tmpDir, ".raioz.json")
-	os.WriteFile(path, []byte(cfg), 0o644)
-
-	deps, _, err := LoadDepsForMigration(path)
-	if err != nil {
-		t.Fatalf("LoadDeps: %v", err)
-	}
-	if deps.Network.Name != "root-net" {
-		t.Errorf("network name = %q, want %q (root should take precedence)", deps.Network.Name, "root-net")
 	}
 }

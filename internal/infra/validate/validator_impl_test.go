@@ -16,13 +16,6 @@ func TestNewValidator(t *testing.T) {
 	}
 }
 
-func TestValidatorImpl_ValidateSchema(t *testing.T) {
-	v := NewValidator()
-	// Empty deps should not pass schema but shouldn't crash
-	deps := &models.Deps{}
-	_ = v.ValidateSchema(deps)
-}
-
 func TestValidatorImpl_ValidateProject(t *testing.T) {
 	v := NewValidator()
 	deps := &models.Deps{

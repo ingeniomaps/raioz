@@ -14,5 +14,5 @@ services:
     command: make start
     stop: make stop
     proxy:
-      target: hypixo-keycloak
+      target: globex-keycloak
       port: 8080

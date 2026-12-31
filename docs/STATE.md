@@ -11,7 +11,7 @@ and how is it protected" in 30 seconds.
 
 | File | Path | Scope | Purpose | ADR |
 |------|------|-------|---------|-----|
-| `.raioz.state.json` (LocalState) | `<project>/` (project cwd) | per-project, per-cwd | Runtime overrides Docker can't tell us: host PIDs and the configuration each was started with (ADR-052), dev-mode swaps, ignored services, sibling deferrals, compose path | ADR-011 (origin) |
+| `.raioz.state.json` (LocalState) | `<project>/` (project cwd) | per-project, per-cwd | Runtime overrides Docker can't tell us: host PIDs and the configuration each was started with (ADR-052), what `up` was asked to run (read by `health`), dev-mode swaps, ignored services, sibling deferrals, compose path | ADR-011 (origin) |
 | `raioz.root.json` | `<RaiozStateDir>/workspaces/<project>/` | per-project | Drift-detection snapshot of the resolved `Deps` after most recent `up` | ADR-023 |
 | `audit.log` (+ `.1` rotation tail) | `<RaiozStateDir>/` | per-machine, append-only JSONL | Forensic history of lifecycle / dev / sibling / drift events | ADR-020, ADR-022, ADR-027 |
 | `routes/<project>.json` | `<WorkspaceProxyDir>/routes/` | per-project per-workspace | Persisted proxy route entries; merged into the workspace's `Caddyfile` | ADR-005 |
@@ -77,7 +77,7 @@ below.
 |------|--------|---------|
 | LocalState | `internal/state/project_state.go::SaveLocalState` | `raioz up` (after dispatch), `raioz dev` (promote/revert), `raioz ignore` |
 | `raioz.root.json` | `internal/root/root.go::Save` | `raioz up` (`upcase.saveState`) — once per up, after services + infra are tracked |
-| `audit.log` | `internal/audit/audit.go::Log` / `LogWithContext` | every event in the OBSERVABILITY.md matrix that's currently emitted (lifecycle up/down/restart, dev promote/revert, sibling deferred, drift, conflict resolved, service assisted) |
+| `audit.log` | `internal/audit/audit.go::Log` / `LogWithContext` | every event in the OBSERVABILITY.md matrix that's currently emitted (lifecycle up/down/restart, dev promote/revert, sibling deferred) |
 | `routes/<project>.json` | `internal/proxy/routes_persist.go::SaveProjectRoutes` | `raioz up`'s `startProxy` after `AddRoute` for every service |
 | `routes/<project>.json`, `routes.json` | `internal/proxy/retarget.go::RetargetRoute` | `raioz restart` and watch rebuilds, only when the restarted service listens somewhere else |
 | `routes.json` | `internal/proxy/caddyfile.go::generateCaddyfile` | with every per-project `Caddyfile` |

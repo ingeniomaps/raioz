@@ -54,10 +54,8 @@ func TestPrepareDockerResourcesWithVolumes(t *testing.T) {
 	})
 
 	deps := &models.Deps{
-		SchemaVersion: "2.0",
-		SourceFormat:  models.SourceFormatYAML,
-		Project:       models.Project{Name: "p"},
-		Network:       models.NetworkConfig{Name: "net"},
+		Project: models.Project{Name: "p"},
+		Network: models.NetworkConfig{Name: "net"},
 		Infra: map[string]models.InfraEntry{
 			"db": {Inline: &models.Infra{Image: "postgres", Volumes: []string{"pgdata:/var/lib/postgresql"}}},
 		},
@@ -99,10 +97,8 @@ func TestPrepareDockerResourcesVolumeExtractError(t *testing.T) {
 	})
 
 	deps := &models.Deps{
-		SchemaVersion: "2.0",
-		SourceFormat:  models.SourceFormatYAML,
-		Project:       models.Project{Name: "p"},
-		Network:       models.NetworkConfig{Name: "net"},
+		Project: models.Project{Name: "p"},
+		Network: models.NetworkConfig{Name: "net"},
 		Services: map[string]models.Service{
 			"api": {Docker: &models.DockerConfig{Volumes: []string{"data:/var"}}},
 		},
@@ -139,10 +135,8 @@ func TestPrepareDockerResourcesVolumeNormalizeError(t *testing.T) {
 	})
 
 	deps := &models.Deps{
-		SchemaVersion: "2.0",
-		SourceFormat:  models.SourceFormatYAML,
-		Project:       models.Project{Name: "p"},
-		Network:       models.NetworkConfig{Name: "net"},
+		Project: models.Project{Name: "p"},
+		Network: models.NetworkConfig{Name: "net"},
 		Services: map[string]models.Service{
 			"api": {Docker: &models.DockerConfig{Volumes: []string{"data:/var"}}},
 		},
@@ -182,10 +176,8 @@ func TestPrepareDockerResourcesVolumeEnsureError(t *testing.T) {
 	})
 
 	deps := &models.Deps{
-		SchemaVersion: "2.0",
-		SourceFormat:  models.SourceFormatYAML,
-		Project:       models.Project{Name: "p"},
-		Network:       models.NetworkConfig{Name: "net"},
+		Project: models.Project{Name: "p"},
+		Network: models.NetworkConfig{Name: "net"},
 		Services: map[string]models.Service{
 			"api": {Docker: &models.DockerConfig{Volumes: []string{"data:/var"}}},
 		},
@@ -226,10 +218,8 @@ func TestPrepareDockerResourcesServiceVolumeExtractError(t *testing.T) {
 	})
 
 	deps := &models.Deps{
-		SchemaVersion: "2.0",
-		SourceFormat:  models.SourceFormatYAML,
-		Project:       models.Project{Name: "p"},
-		Network:       models.NetworkConfig{Name: "net"},
+		Project: models.Project{Name: "p"},
+		Network: models.NetworkConfig{Name: "net"},
 		Services: map[string]models.Service{
 			"api": {Docker: &models.DockerConfig{Volumes: []string{"data:/data"}}},
 		},
@@ -243,7 +233,7 @@ func TestPrepareDockerResourcesServiceVolumeExtractError(t *testing.T) {
 
 // --- prepareDockerResources: legacy schema (askConfirmation) ------------------
 
-func TestPrepareDockerResourcesLegacySchema(t *testing.T) {
+func TestPrepareDockerResourcesNeverAsks(t *testing.T) {
 	initI18nUp(t)
 
 	var gotAsk bool
@@ -265,46 +255,8 @@ func TestPrepareDockerResourcesLegacySchema(t *testing.T) {
 	})
 
 	deps := &models.Deps{
-		SchemaVersion: "1.0", // Legacy
-		Project:       models.Project{Name: "p"},
-		Network:       models.NetworkConfig{Name: "net"},
-	}
-
-	err := uc.prepareDockerResources(context.Background(), deps, &workspace.Workspace{Root: "/t"})
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if !gotAsk {
-		t.Error("legacy schema should ask for confirmation")
-	}
-}
-
-func TestPrepareDockerResourcesYAMLSchemaNoAsk(t *testing.T) {
-	initI18nUp(t)
-
-	var gotAsk bool
-	uc := NewUseCase(&Dependencies{
-		Workspace: &mocks.MockWorkspaceManager{
-			GetBaseDirFromWorkspaceFunc: func(ws *workspace.Workspace) string { return "/base" },
-		},
-		DockerRunner: &mocks.MockDockerRunner{
-			ValidatePortsFunc: func(d *models.Deps, b string, p string) ([]interfaces.PortConflict, error) {
-				return nil, nil
-			},
-			ValidateAllImagesFunc: func(*models.Deps) error { return nil },
-			EnsureNetworkWithConfigAndContextFunc: func(ctx context.Context, name, subnet string, _ map[string]string, ask bool) error {
-				gotAsk = ask
-				return nil
-			},
-			ExtractNamedVolumesFunc: func(v []string) ([]string, error) { return nil, nil },
-		},
-	})
-
-	deps := &models.Deps{
-		SchemaVersion: "2.0", // YAML
-		SourceFormat:  models.SourceFormatYAML,
-		Project:       models.Project{Name: "p"},
-		Network:       models.NetworkConfig{Name: "net"},
+		Project: models.Project{Name: "p"},
+		Network: models.NetworkConfig{Name: "net"},
 	}
 
 	err := uc.prepareDockerResources(context.Background(), deps, &workspace.Workspace{Root: "/t"})
@@ -312,6 +264,6 @@ func TestPrepareDockerResourcesYAMLSchemaNoAsk(t *testing.T) {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if gotAsk {
-		t.Error("YAML schema (2.0) should NOT ask for confirmation")
+		t.Error("creating the network must not ask for confirmation")
 	}
 }

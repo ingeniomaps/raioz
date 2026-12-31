@@ -20,7 +20,6 @@ type MockWorkspaceManager struct {
 	GetRootFunc                 func(ws *workspace.Workspace) string
 	GetServicePathFunc          func(ws *workspace.Workspace, serviceName string, svc models.Service) string
 	GetServiceDirFunc           func(ws *workspace.Workspace, svc models.Service) string
-	MigrateLegacyServicesFunc   func(ws *workspace.Workspace, deps *models.Deps) error
 	ListWorkspacesFunc          func() ([]string, error)
 	WorkspaceExistsFunc         func(workspaceName string) (bool, error)
 	SetActiveWorkspaceFunc      func(workspaceName string) error
@@ -88,13 +87,6 @@ func (m *MockWorkspaceManager) GetServiceDir(ws *workspace.Workspace, svc models
 		return m.GetServiceDirFunc(ws, svc)
 	}
 	return ""
-}
-
-func (m *MockWorkspaceManager) MigrateLegacyServices(ws *workspace.Workspace, deps *models.Deps) error {
-	if m.MigrateLegacyServicesFunc != nil {
-		return m.MigrateLegacyServicesFunc(ws, deps)
-	}
-	return nil
 }
 
 func (m *MockWorkspaceManager) ListWorkspaces() ([]string, error) {

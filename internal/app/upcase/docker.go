@@ -55,17 +55,12 @@ func (uc *UseCase) prepareDockerResources(ctx context.Context, deps *models.Deps
 	networkName := deps.Network.GetName()
 	networkSubnet := deps.Network.GetSubnet()
 
-	// Determine if we should ask for confirmation
-	// YAML projects auto-generate network names — never prompt
-	// Legacy projects: ask confirmation if network is configured as simple string
-	askConfirmation := deps.SourceFormat != models.SourceFormatYAML && (!deps.Network.IsObject || networkSubnet == "")
-
 	output.PrintProgress(i18n.T("up.ensuring_network", networkName))
 	if networkSubnet != "" {
 		output.PrintInfo(i18n.T("up.network_subnet", networkSubnet))
 	}
 	logging.DebugWithContext(ctx, "Ensuring Docker network",
-		"network", networkName, "subnet", networkSubnet, "askConfirmation", askConfirmation)
+		"network", networkName, "subnet", networkSubnet)
 
 	// Stamp raioz labels at create time so the down sweep can find this
 	// network (and any siblings raioz spawned for this project) by label
@@ -73,7 +68,7 @@ func (uc *UseCase) prepareDockerResources(ctx context.Context, deps *models.Deps
 	// so the only chance we have is here.
 	networkLabels := networkLabelsFor(deps)
 	err = uc.deps.DockerRunner.EnsureNetworkWithConfigAndContext(
-		ctx, networkName, networkSubnet, networkLabels, askConfirmation,
+		ctx, networkName, networkSubnet, networkLabels, false,
 	)
 	if err != nil {
 		logging.ErrorWithContext(ctx, "Failed to ensure Docker network",

@@ -22,8 +22,7 @@ func (uc *PortsUseCase) listConflictingPorts(
 ) error {
 	cwdDeps, _, _ := uc.deps.ConfigLoader.LoadDeps(opts.ConfigPath)
 	if cwdDeps == nil {
-		output.PrintWarning(i18n.T("output.config_load_fallback"))
-		return nil
+		return noProjectError(uc.deps, opts.ConfigPath)
 	}
 
 	conflicts, err := portConflictsFn(ctx, cwdDeps)

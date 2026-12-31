@@ -165,13 +165,6 @@ func ErrorWithContext(ctx context.Context, msg string, args ...any) {
 	logger.Error(msg, args...)
 }
 
-// LogOperationStart logs the start of an operation
-func LogOperationStart(ctx context.Context, operation string, args ...any) {
-	logger := WithLogContext(ctx)
-	allArgs := append([]any{"operation", operation, "status", "start"}, args...)
-	logger.Info("Operation started", allArgs...)
-}
-
 // LogOperationEnd logs the end of an operation with duration
 func LogOperationEnd(ctx context.Context, operation string, startTime time.Time, err error, args ...any) {
 	logger := WithLogContext(ctx)

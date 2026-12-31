@@ -149,7 +149,7 @@ When reviewing architecture compliance, check:
 4. **Model decoupling** — domain types via models/, not direct config/ imports
 5. **i18n in user-facing code** — all strings through i18n.T()
 6. **Error structure** — structured errors with codes in app/cli layers
-7. **File size** — max 400 lines for production code. Tests are exempt. `internal/config/schema.go` is also exempt (JSON blob as a Go constant).
+7. **File size** — max 400 lines for production code. Tests are exempt.
 8. **Single responsibility** — one purpose per file
 
 ## Quick validation command

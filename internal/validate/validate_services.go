@@ -22,10 +22,7 @@ func validateServices(deps *models.Deps) error {
 			errors.ErrCodeInvalidConfig,
 			"No services, infrastructure, or project commands configured",
 		).WithSuggestion(
-			"Add at least one service to the 'services' section, configure infrastructure in the 'infra' section, " +
-				"or configure 'project.commands.up' in your .raioz.json file. " +
-				"Services define the components of your project, infrastructure provides supporting services, " +
-				"or you can use project commands to run the project directly.",
+			"Declare at least one entry under `services:` or `dependencies:` in raioz.yaml.",
 		)
 	}
 
@@ -120,20 +117,7 @@ func validateServices(deps *models.Deps) error {
 					errors.ErrCodeMissingField,
 					fmt.Sprintf("Service '%s': git source requires 'repo' field", name),
 				).WithSuggestion(
-					"Add a 'repo' field to the service's source configuration with the Git repository URL. "+
-						"Example: {\"source\": {\"kind\": \"git\", \"repo\": \"https://github.com/user/repo.git\", ...}}",
-				).WithContext("service_name", name)
-			}
-			// raioz.yaml: the branch defaults to the remote's, and how the
-			// service runs is detected from the checkout, like any other.
-			yamlConfig := deps.SourceFormat == models.SourceFormatYAML
-			if svc.Source.Branch == "" && !yamlConfig {
-				return errors.New(
-					errors.ErrCodeMissingField,
-					fmt.Sprintf("Service '%s': git source requires 'branch' field", name),
-				).WithSuggestion(
-					"Add a 'branch' field to the service's source configuration with the Git branch name. "+
-						"Example: {\"source\": {\"kind\": \"git\", \"branch\": \"main\", ...}}",
+					"Set `git: <repository URL>` on the service in raioz.yaml.",
 				).WithContext("service_name", name)
 			}
 			if svc.Source.Path == "" {
@@ -141,62 +125,18 @@ func validateServices(deps *models.Deps) error {
 					errors.ErrCodeMissingField,
 					fmt.Sprintf("Service '%s': git source requires 'path' field", name),
 				).WithSuggestion(
-					"Add a 'path' field to the service's source configuration with the path to the service within the repository. "+
-						"Example: {\"source\": {\"kind\": \"git\", \"path\": \"./services/my-service\", ...}}",
+					"Set `path: <directory>` on the service in raioz.yaml.",
 				).WithContext("service_name", name)
 			}
 
-			// If source.command is specified, service runs on host (no docker config needed)
-			if svc.Source.Command != "" {
-				// Host execution - no docker validation needed
+			// Host execution, or launch detected from the checkout: no docker
+			// block to validate.
+			if svc.Source.Command != "" || svc.Docker == nil {
 				continue
-			}
-
-			// If commands are specified (and no docker), service runs on host (no docker config needed)
-			if svc.Commands != nil && svc.Docker == nil {
-				// Host execution with commands - no docker validation needed
-				continue
-			}
-
-			if yamlConfig && svc.Docker == nil {
-				continue
-			}
-
-			// Dockerfile or command must be specified in docker config
-			if svc.Docker == nil {
-				return errors.New(
-					errors.ErrCodeMissingField,
-					fmt.Sprintf(
-						"Service '%s': git source requires either "+
-							"'source.command' or 'commands' for host "+
-							"execution, or 'docker' config for "+
-							"container execution",
-						name,
-					),
-				).WithSuggestion(
-					"For Git-based services, you must specify either: "+
-						"1) 'source.command' to run on the host, or "+
-						"2) 'commands' (with 'commands.up') to run on the host, or "+
-						"3) 'docker' configuration with either 'docker.dockerfile' or 'docker.command'.",
-				).WithContext("service_name", name)
-			}
-
-			// raioz.yaml detects the runtime from the checkout; its docker
-			// block only carries `ports:` and the like, never the launch.
-			if !yamlConfig && svc.Docker.Dockerfile == "" && svc.Docker.Command == "" {
-				return errors.New(
-					errors.ErrCodeMissingField,
-					fmt.Sprintf("Service '%s': git source requires either 'dockerfile' or 'command' in docker config", name),
-				).WithSuggestion(
-					"For Git-based services, you must specify either: "+
-						"1) 'docker.dockerfile' with the path to a Dockerfile, or "+
-						"2) 'docker.command' with the command to run (requires 'docker.runtime' as well).",
-				).WithContext("service_name", name)
 			}
 
 			// Validate readonly volumes: readonly services should not have explicit :rw
-			// Only validate if docker config exists (not for host execution)
-			if svc.Docker != nil && svc.Source.Access == "readonly" {
+			if svc.Source.Access == "readonly" {
 				for _, vol := range svc.Docker.Volumes {
 					if strings.HasSuffix(vol, ":rw") {
 						// This is a warning, not an error, because ApplyReadonlyToVolumes will fix it
@@ -209,8 +149,7 @@ func validateServices(deps *models.Deps) error {
 			}
 
 			// If command is specified without dockerfile, runtime is required (for wrapper generation)
-			// Only validate if docker config exists (not for host execution)
-			if svc.Docker != nil && svc.Docker.Command != "" && svc.Docker.Dockerfile == "" && svc.Docker.Runtime == "" {
+			if svc.Docker.Command != "" && svc.Docker.Dockerfile == "" && svc.Docker.Runtime == "" {
 				return errors.New(
 					errors.ErrCodeMissingField,
 					fmt.Sprintf("Service '%s': 'runtime' is required when 'command' is specified without 'dockerfile'", name),
@@ -222,8 +161,7 @@ func validateServices(deps *models.Deps) error {
 			}
 
 			// Validate runtime value if specified
-			// Only validate if docker config exists (not for host execution)
-			if svc.Docker != nil && svc.Docker.Runtime != "" {
+			if svc.Docker.Runtime != "" {
 				validRuntimes := map[string]bool{
 					"node":   true,
 					"go":     true,

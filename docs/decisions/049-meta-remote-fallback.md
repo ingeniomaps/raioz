@@ -9,7 +9,7 @@
 whole stack with one `raioz up`. Auto-clone closes the "fresh checkout"
 half of issue 020 but leaves the "partial access" half open: when a
 partner or contractor can't authenticate against a private repo (e.g.
-`oim-api` is restricted to internal devs), the clone fails and the whole
+`orders-api` is restricted to internal devs), the clone fails and the whole
 meta up aborts. The dev wanted to run `web` + `bff` against a
 publicly-reachable deploy of `api` — that's a legitimate workflow, but
 one with a strictly higher trust profile than auto-clone: raioz must
@@ -38,7 +38,7 @@ field that activates it:
 ```yaml
 projects:
   - path: ./api
-    git: git@github.com:cubiko/oim-api.git
+    git: git@github.com:example-org/orders-api.git
     branch: develop
     auth: gh
     remote: https://api.staging.acme.dev    # fallback when clone fails

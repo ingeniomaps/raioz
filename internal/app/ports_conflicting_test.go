@@ -21,9 +21,9 @@ func TestPrintConflictingPortsTable(t *testing.T) {
 		{
 			name: "single conflict with alternative",
 			conflicts: []docker.PortConflict{
-				{Port: "9001", Project: "hypixo", Service: "keycloak", Alternative: "9011"},
+				{Port: "9001", Project: "globex", Service: "keycloak", Alternative: "9011"},
 			},
-			wantRows: []string{"9001", "hypixo", "keycloak", "9011"},
+			wantRows: []string{"9001", "globex", "keycloak", "9011"},
 		},
 		{
 			name: "missing alternative renders dash",
@@ -35,21 +35,21 @@ func TestPrintConflictingPortsTable(t *testing.T) {
 		{
 			name: "multiple conflicts preserve input order",
 			conflicts: []docker.PortConflict{
-				{Port: "9001", Project: "hypixo", Service: "keycloak", Alternative: "9011"},
-				{Port: "5540", Project: "hypixo", Service: "redisinsight"},
-				{Port: "8025", Project: "gouduet", Service: "mailhog", Alternative: "8125"},
+				{Port: "9001", Project: "globex", Service: "keycloak", Alternative: "9011"},
+				{Port: "5540", Project: "globex", Service: "redisinsight"},
+				{Port: "8025", Project: "hooli", Service: "mailhog", Alternative: "8125"},
 			},
 			wantRows: []string{
-				"9001", "hypixo", "keycloak", "9011",
+				"9001", "globex", "keycloak", "9011",
 				"5540", "redisinsight", "-",
-				"8025", "gouduet", "mailhog", "8125",
+				"8025", "hooli", "mailhog", "8125",
 			},
 		},
 		{
 			name:      "empty input still prints header",
 			conflicts: nil,
 			wantRows:  []string{"PORT", "PROJECT", "SERVICE", "ALTERNATIVE"},
-			wantOmit:  []string{"hypixo"},
+			wantOmit:  []string{"globex"},
 		},
 	}
 
@@ -88,7 +88,7 @@ func TestListConflictingPorts_NoConfig(t *testing.T) {
 	}
 
 	uc := NewPortsUseCase(deps)
-	if err := uc.Execute(context.Background(), PortsOptions{Conflicting: true}); err != nil {
-		t.Fatalf("expected nil error when config is missing, got %v", err)
+	if err := uc.Execute(context.Background(), PortsOptions{Conflicting: true}); err == nil {
+		t.Fatal("no config to compare against must be an error, not an empty answer")
 	}
 }

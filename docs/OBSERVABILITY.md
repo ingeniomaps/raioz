@@ -71,8 +71,7 @@ MiB; see ADR-020). One event per line, schema is
 
 - **MUST audit:** anything the user might query later, or anything
   with downstream consequence. Service started, dependency added,
-  config root changed, dev mode promoted/reverted, drift detected,
-  conflict resolved.
+  config root changed, dev mode promoted/reverted.
 - **MUST NOT audit:** debug/internal events that aren't actions
   (file watch ticks, docker command invocations, env var
   resolution, health probes).
@@ -122,6 +121,8 @@ status tables) and the bubbletea TUI for `raioz dashboard`.
   progress, success ticks, errors. Render through
   `output.Print*`, never raw `fmt.Println` (which bypasses color +
   formatting + indentation conventions).
+- **The final error** of a command goes to stderr (`cli.reportError`),
+  so `--json` output stays parseable.
 - **Errors** flow through `internal/errors.RaiozError`, which
   already knows how to render itself with suggestion text. Don't
   call `output.PrintError` for an error that's about to be
@@ -157,10 +158,7 @@ gap between this matrix and reality.
 | Docker command invoked | `debug` | — | — | — |
 | Dev-mode promotion (`raioz dev`) | `info` | **yes** | success | confirmation block |
 | Dev-mode revert (`raioz dev --reset`) | `info` | **yes** | — | confirmation line |
-| Dependency assist added a dep | `info` | **yes** | — | brief note |
 | Sibling project deferred (mode A/B) | `info` | **yes** | — | one-line note |
-| Drift detected vs `.raioz.json` | `warn` | **yes** | — | `[!!]` summary |
-| Conflict resolved by user choice | `info` | **yes** | — | confirmation |
 | Dev-build warning (ADR-021) | — | — | — | stderr warning (once) |
 | Migration of legacy state dir (ADR-022) | `info` / `warn` | — | — | `[!!]` on failure (issue 073) |
 

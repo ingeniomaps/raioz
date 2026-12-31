@@ -10,7 +10,7 @@ import (
 
 // generateEnvFilesFromTemplates generates .env files from templates for all services
 // projectEnvPath is the resolved path from project.env (if project.env is ["."] and .env exists)
-// projectDir is the directory where .raioz.json is located
+// projectDir is the directory where raioz.yaml is located
 func (uc *UseCase) generateEnvFilesFromTemplates(
 	ctx context.Context, deps *models.Deps, ws *interfaces.Workspace,
 	projectEnvPath string, projectDir string,

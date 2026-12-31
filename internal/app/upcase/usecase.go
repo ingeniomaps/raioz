@@ -110,10 +110,12 @@ func (uc *UseCase) Execute(ctx context.Context, opts Options) (err error) {
 	}
 
 	// Filters: profile, feature flags, ignore list, --only
+	declared := deps
 	deps, err = uc.applyFilters(deps, opts.Profile, opts.Only)
 	if err != nil {
 		return err
 	}
+	deps.Omitted = omittedNames(declared, deps)
 
 	// Opt-in preflight (ADR-036): when --audit-siblings is set, run
 	// the hygiene gates against every sibling dependency's raioz.yaml
@@ -138,8 +140,8 @@ func (uc *UseCase) Execute(ctx context.Context, opts Options) (err error) {
 	// so deps.Project.Commands is nil on every path that reaches here. The
 	// branches that read it are gone; see ADR-038.
 
-	// Validation: validate.All, permissions, ports, dependency conflicts
-	err = uc.validate(ctx, deps, ws, opts.DryRun)
+	// Validation: preflight, validate.All, proxy, permissions
+	err = uc.validate(ctx, deps, ws)
 	if err != nil {
 		return err
 	}
@@ -200,11 +202,7 @@ func (uc *UseCase) Execute(ctx context.Context, opts Options) (err error) {
 		).WithError(err)
 	}
 
-	// State: load state, detect changes
-	oldDeps, changes, addedServices, assistedServicesMap, err := uc.processState(ctx, deps, ws, opts.ConfigPath)
-	if err != nil {
-		return err
-	}
+	oldDeps, changes := uc.processState()
 
 	// Check if services are already running (if no changes)
 	shouldSkip, err := uc.checkServicesRunning(ctx, deps, ws, changes, oldDeps)
@@ -266,10 +264,10 @@ func (uc *UseCase) Execute(ctx context.Context, opts Options) (err error) {
 	serviceNames = orchResult.serviceNames
 	infraNames = orchResult.infraNames
 
-	// State: save state, root config, drift detection, audit
+	// Root config
 	// (persist project root so merge can resolve volumes per project)
 	deps.ProjectRoot = projectDir
-	err = uc.saveState(ctx, deps, ws, composePath, serviceNames, addedServices, assistedServicesMap, appliedOverrides)
+	err = uc.saveState(ctx, deps, ws, appliedOverrides)
 	if err != nil {
 		return err
 	}

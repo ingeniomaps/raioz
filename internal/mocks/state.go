@@ -35,7 +35,6 @@ type MockStateManager struct {
 	BuildServiceStatesFunc            func(
 		deps *models.Deps, serviceInfos map[string]*models.ServiceInfo,
 	) []models.ServiceState
-	FormatIssuesFunc func(issues []models.AlignmentIssue) string
 }
 
 func (m *MockStateManager) UpdateProjectState(projectName string, projectState *models.ProjectState) error {
@@ -107,11 +106,4 @@ func (m *MockStateManager) BuildServiceStates(
 		return m.BuildServiceStatesFunc(deps, serviceInfos)
 	}
 	return nil
-}
-
-func (m *MockStateManager) FormatIssues(issues []models.AlignmentIssue) string {
-	if m.FormatIssuesFunc != nil {
-		return m.FormatIssuesFunc(issues)
-	}
-	return ""
 }

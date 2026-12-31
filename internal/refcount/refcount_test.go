@@ -19,10 +19,10 @@ func isolate(t *testing.T) string {
 
 func TestDropRef_LastConsumerEmpties(t *testing.T) {
 	isolate(t)
-	if err := AddRef("conorbi", "loki", "observability"); err != nil {
+	if err := AddRef("initech", "loki", "observability"); err != nil {
 		t.Fatalf("AddRef: %v", err)
 	}
-	remaining, err := DropRef("conorbi", "loki", "observability")
+	remaining, err := DropRef("initech", "loki", "observability")
 	if err != nil {
 		t.Fatalf("DropRef: %v", err)
 	}
@@ -35,14 +35,14 @@ func TestDropRef_LastConsumerEmpties(t *testing.T) {
 // share loki; the first down keeps it alive, the second tears it down.
 func TestTwoConsumers(t *testing.T) {
 	isolate(t)
-	if err := AddRef("conorbi", "loki", "observability"); err != nil {
+	if err := AddRef("initech", "loki", "observability"); err != nil {
 		t.Fatalf("AddRef A: %v", err)
 	}
-	if err := AddRef("conorbi", "loki", "api"); err != nil {
+	if err := AddRef("initech", "loki", "api"); err != nil {
 		t.Fatalf("AddRef B: %v", err)
 	}
 
-	remaining, err := DropRef("conorbi", "loki", "observability")
+	remaining, err := DropRef("initech", "loki", "observability")
 	if err != nil {
 		t.Fatalf("DropRef A: %v", err)
 	}
@@ -50,7 +50,7 @@ func TestTwoConsumers(t *testing.T) {
 		t.Fatalf("after first down: remaining = %v, want [api] (keep alive)", remaining)
 	}
 
-	remaining, err = DropRef("conorbi", "loki", "api")
+	remaining, err = DropRef("initech", "loki", "api")
 	if err != nil {
 		t.Fatalf("DropRef B: %v", err)
 	}
@@ -63,11 +63,11 @@ func TestTwoConsumers(t *testing.T) {
 // (ADR-023: state mirrors reality).
 func TestEmptyStateRemovesFile(t *testing.T) {
 	dir := isolate(t)
-	_ = AddRef("conorbi", "loki", "observability")
+	_ = AddRef("initech", "loki", "observability")
 	if _, err := os.Stat(filepath.Join(dir, stateFileName)); err != nil {
 		t.Fatalf("state file should exist after AddRef: %v", err)
 	}
-	if _, err := DropRef("conorbi", "loki", "observability"); err != nil {
+	if _, err := DropRef("initech", "loki", "observability"); err != nil {
 		t.Fatalf("DropRef: %v", err)
 	}
 	if _, err := os.Stat(filepath.Join(dir, stateFileName)); !os.IsNotExist(err) {

@@ -2,12 +2,10 @@ package upcase
 
 import (
 	"context"
-	stderrors "errors"
 	"os"
 	"path/filepath"
 	"testing"
 
-	"raioz/internal/domain/interfaces"
 	"raioz/internal/domain/models"
 	"raioz/internal/mocks"
 	"raioz/internal/state"
@@ -222,12 +220,10 @@ func TestBootstrapOverridesError(t *testing.T) {
 	// Instead, ensure the workspace prefix path executes when workspace is set.
 	initI18nUp(t)
 	deps := &models.Deps{
-		SchemaVersion: "2.0",
-		SourceFormat:  models.SourceFormatYAML,
-		Workspace:     "myws",
-		Project:       models.Project{Name: "p"},
-		Services:      map[string]models.Service{},
-		Infra:         map[string]models.InfraEntry{},
+		Workspace: "myws",
+		Project:   models.Project{Name: "p"},
+		Services:  map[string]models.Service{},
+		Infra:     map[string]models.InfraEntry{},
 	}
 	ws := &workspace.Workspace{Root: "/tmp/ws"}
 
@@ -363,61 +359,9 @@ func TestSaveStateWithExistingRoot(t *testing.T) {
 		Infra:    map[string]models.InfraEntry{},
 	}
 	err := uc.saveState(
-		context.Background(), deps, ws, "",
-		nil, nil, nil, nil,
+		context.Background(), deps, ws, nil,
 	)
 	if err != nil {
 		t.Errorf("unexpected error: %v", err)
-	}
-}
-
-// --- dockerrunner failures surface as typed errors ----------------------------
-
-func TestValidateDependencyAssistDetectErrorReturnsError(t *testing.T) {
-	initI18nUp(t)
-	uc := NewUseCase(&Dependencies{
-		Validator: &mocks.MockValidator{
-			PreflightCheckWithContextFunc: func(ctx context.Context) error { return nil },
-			AllFunc:                       func(*models.Deps) error { return nil },
-			CheckWorkspacePermissionsFunc: func(p string) error { return nil },
-		},
-		Workspace: &mocks.MockWorkspaceManager{
-			MigrateLegacyServicesFunc: func(
-				ws *workspace.Workspace, d *models.Deps,
-			) error {
-				return nil
-			},
-			GetServicePathFunc: func(
-				ws *workspace.Workspace, n string, svc models.Service,
-			) string {
-				return "/" + n
-			},
-		},
-		DockerRunner: &mocks.MockDockerRunner{
-			BuildServiceVolumesMapFunc: func(
-				*models.Deps,
-			) (map[string]interfaces.ServiceVolumes, error) {
-				return nil, nil
-			},
-		},
-		ConfigLoader: &mocks.MockConfigLoader{
-			DetectDependencyConflictsFunc: func(
-				*models.Deps, func(string, models.Service) string,
-			) ([]models.DependencyConflict, error) {
-				return nil, nil
-			},
-			DetectMissingDependenciesFunc: func(
-				*models.Deps, func(string, models.Service) string,
-			) ([]models.MissingDependency, error) {
-				return nil, stderrors.New("detection failed")
-			},
-		},
-	})
-	err := uc.validate(
-		context.Background(), &models.Deps{},
-		&workspace.Workspace{Root: "/t"}, false,
-	)
-	if err == nil {
-		t.Error("expected error when missing-deps detection fails")
 	}
 }

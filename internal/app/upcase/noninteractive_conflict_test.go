@@ -8,8 +8,6 @@ import (
 	"raioz/internal/docker"
 	"raioz/internal/domain/models"
 	raiozerr "raioz/internal/errors"
-	"raioz/internal/mocks"
-	"raioz/internal/workspace"
 )
 
 // TestIsOwnContainer covers the reuse classification that prevents a
@@ -36,20 +34,20 @@ func TestIsOwnContainer(t *testing.T) {
 		},
 		{
 			name:      "workspace-shared dep we declare",
-			occ:       docker.PortOccupant{IsRaioz: true, Workspace: "conorbi", Service: "redis"},
-			workspace: "conorbi",
+			occ:       docker.PortOccupant{IsRaioz: true, Workspace: "initech", Service: "redis"},
+			workspace: "initech",
 			want:      true,
 		},
 		{
 			name:      "shared dep but different workspace",
 			occ:       docker.PortOccupant{IsRaioz: true, Workspace: "other", Service: "redis"},
-			workspace: "conorbi",
+			workspace: "initech",
 			want:      false,
 		},
 		{
 			name:      "shared container of a dep we do not declare",
-			occ:       docker.PortOccupant{IsRaioz: true, Workspace: "conorbi", Service: "kafka"},
-			workspace: "conorbi",
+			occ:       docker.PortOccupant{IsRaioz: true, Workspace: "initech", Service: "kafka"},
+			workspace: "initech",
 			want:      false,
 		},
 		{
@@ -60,7 +58,7 @@ func TestIsOwnContainer(t *testing.T) {
 		},
 		{
 			name: "not a raioz container",
-			occ:  docker.PortOccupant{IsRaioz: false, Workspace: "conorbi", Service: "redis"},
+			occ:  docker.PortOccupant{IsRaioz: false, Workspace: "initech", Service: "redis"},
 			want: false,
 		},
 	}
@@ -104,73 +102,5 @@ func TestResolvePortBindConflictsNonInteractive(t *testing.T) {
 	var re *raiozerr.RaiozError
 	if !stderrors.As(err, &re) || re.Code != raiozerr.ErrCodePortConflict {
 		t.Fatalf("expected PORT_CONFLICT RaiozError, got %v", err)
-	}
-}
-
-func TestHandleDependencyAssistNonInteractive(t *testing.T) {
-	initI18nUp(t)
-	withStubbedTTY(t, false)
-
-	uc := NewUseCase(&Dependencies{
-		Workspace: &mocks.MockWorkspaceManager{
-			GetServicePathFunc: func(
-				ws *workspace.Workspace, n string, svc models.Service,
-			) string {
-				return "/" + n
-			},
-		},
-		ConfigLoader: &mocks.MockConfigLoader{
-			DetectMissingDependenciesFunc: func(
-				*models.Deps, func(string, models.Service) string,
-			) ([]models.MissingDependency, error) {
-				return []models.MissingDependency{
-					{ServiceName: "cache", RequiredBy: "api"},
-				}, nil
-			},
-		},
-	})
-
-	ok, _, err := uc.handleDependencyAssist(context.Background(),
-		&models.Deps{}, &workspace.Workspace{Root: "/tmp"}, false,
-	)
-	if err == nil {
-		t.Fatal("expected non-interactive missing-deps prompt to fail, got nil")
-	}
-	if ok {
-		t.Error("should not continue when bailing out non-interactively")
-	}
-}
-
-func TestHandleDependencyConflictsNonInteractive(t *testing.T) {
-	initI18nUp(t)
-	withStubbedTTY(t, false)
-
-	uc := NewUseCase(&Dependencies{
-		Workspace: &mocks.MockWorkspaceManager{
-			GetServicePathFunc: func(
-				ws *workspace.Workspace, n string, svc models.Service,
-			) string {
-				return "/" + n
-			},
-		},
-		ConfigLoader: &mocks.MockConfigLoader{
-			DetectDependencyConflictsFunc: func(
-				*models.Deps, func(string, models.Service) string,
-			) ([]models.DependencyConflict, error) {
-				return []models.DependencyConflict{
-					{ServiceName: "svc", Differences: []string{"branch differs"}},
-				}, nil
-			},
-		},
-	})
-
-	ok, _, err := uc.handleDependencyConflicts(context.Background(),
-		&models.Deps{}, &workspace.Workspace{Root: "/tmp"}, false,
-	)
-	if err == nil {
-		t.Fatal("expected non-interactive conflict prompt to fail, got nil")
-	}
-	if ok {
-		t.Error("should not continue when bailing out non-interactively")
 	}
 }

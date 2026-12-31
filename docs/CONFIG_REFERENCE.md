@@ -130,23 +130,18 @@ project: my-app
 | Field state | Behavior |
 | ----------- | -------- |
 | `version: "1"` | Loads silently. Recommended. |
-| Field absent | Loads with a soft warning ("consider adding"). Still works. |
-| `version: "2"` (newer) | Loads with a **loud warning**: this binary supports "1", fields introduced in newer schemas are ignored. Update raioz. |
-| `version: "0"` (older) | Loads with a **loud warning**: semantics may have changed since this binary's expected version. Run `raioz migrate yaml`. |
-| `version: "v1"`, `"1.0"`, `"abc"`, `"-1"` | Loads with a malformed-value warning. Treats the config as if `version: "1"` was declared. |
+| Field absent | Loads as `"1"`, with a warning that suggests declaring it. |
+| `version: "2"` or higher | **Error.** The file was written for a newer raioz: update the binary. |
+| Anything else (`"0"`, `"1.0"`, `"v1"`, `"abc"`) | **Error.** It is not a schema version: set `version: "1"`. |
+
+The same rule applies to `kind: meta` files and to sibling projects.
 
 `raioz init` and `raioz migrate yaml` both write `version: "1"` into newly
 generated files.
 
-The warnings are advisory in v0.6 (issue 054 / ADR-031). Future
-releases may upgrade specific cases to hard errors:
-
-- **v0.7** is the target for hard-erroring on past-version configs
-  (forces a `raioz migrate yaml` before load).
-- **v1.0** is the target for hard-erroring on any mismatch.
-
-The escalation lets configs in real-world repos see one minor
-release of warning before they become breaking.
+An unsupported version stops every command that reads the file, `down`
+included, before anything is started or stopped. Up to v0.17 it only warned
+and the file was read as if it said `"1"`.
 
 ### Field evolution policy
 
@@ -164,9 +159,7 @@ fails CI.
 - **Removing or changing semantics** of a field requires a version bump
   AND one minor release of grace where the change emits a deprecation
   warning.
-- A future major release may **require** `version:` and refuse to load
-  configs that don't declare it. The current warning gives the field
-  time to land in real-world configs.
+- A file without `version:` keeps loading as `"1"` for the whole v1 series.
 
 #### Inspecting your config
 
@@ -199,19 +192,13 @@ warnings and lock the expected schema.
 
 ---
 
-## Legacy `.raioz.json` (deprecated)
+## Legacy `.raioz.json` (removed)
 
-`.raioz.json` was the original config format. `raioz.yaml` superseded
-it; the JSON loader is on a removal ramp documented in ADR-038.
+`.raioz.json` was the original config format. Every command rejects it
+and names the conversion; `raioz migrate yaml` is the only one that can
+still read it. ADR-038 has the timeline.
 
-| Release | Behavior on `.raioz.json` |
-| ------- | ------------------------- |
-| v0.5.x and earlier | Loads silently. Field-level deprecation warnings only (`namespace`, service `type`, infra `type`). |
-| **v0.7 (current)** | Loads with a loud one-shot banner: "`.raioz.json` is deprecated — run `raioz migrate yaml` to convert. Support is removed in v0.8 (see ADR-038)." Banner fires once per process. |
-| v0.8 (planned) | Public loader returns a hard error. `raioz migrate yaml` keeps reading JSON through a private migration loader. |
-| v1.0 (planned) | JSON loader deleted. `raioz migrate yaml` ships with its own mini-loader; no other code path can read `.raioz.json`. |
-
-### Migrating today
+### Converting
 
 ```bash
 raioz migrate yaml                  # reads .raioz.json, writes raioz.yaml
@@ -244,7 +231,7 @@ and starts with the native tool (go run, npm dev, etc.).
 | `proxy` | object | no | — | Override proxy target/port when detection can't see the service (e.g., `command:` launches its own compose stack). See [Service proxy override](#service-proxy-override). |
 | `command` | string | no | — | User-supplied launch command. Overrides runtime auto-detection. Split into arguments the way a shell does (quotes and `\` keep spaces together) but **not** run by a shell: for `&&`, pipes or variables write `sh -c "..."`. Same for `stop`. |
 | `stop` | string | no | — | User-supplied stop command, paired with `command`. Falls back to SIGTERM on the PID if absent. |
-| `profiles` | string or list | no | — | Profile tags for selective startup (`raioz up --profile X`). |
+| `profiles` | string or list | no | — | Profile tags for selective startup. `raioz up --profile X` starts the services tagged `X`, the ones without `profiles`, what those list in `dependsOn`, and every dependency. Without the flag everything starts. A profile no service declares is an error. |
 | `git` | string | no | — | Git repository URL. Raioz clones it to `path`. |
 | `branch` | string | no | — | Git branch to checkout. Used with `git`. |
 | `auth` | string | no | — | Auth provider selector for private repos: `inherit` / `gh` / `ssh`. See [Auth providers](#auth-providers-for-private-git-repos) below. |
@@ -665,7 +652,7 @@ services:
     command: make start       # launches its own compose stack
     stop: make stop
     proxy:
-      target: hypixo-keycloak  # container name on the shared network
+      target: globex-keycloak  # container name on the shared network
       port: 8080
   prometheus:
     path: ./prometheus
@@ -872,7 +859,7 @@ production edge is nginx, HAProxy, Traefik, or Envoy rather than Caddy.
 
 ```yaml
 version: "1"
-workspace: hypixo
+workspace: globex
 kind: meta
 
 router:

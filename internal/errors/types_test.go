@@ -2,6 +2,7 @@ package errors
 
 import (
 	"errors"
+	"fmt"
 	"testing"
 )
 
@@ -113,6 +114,28 @@ func TestAs(t *testing.T) {
 			t.Error("Expected As to return false for regular error")
 		}
 	})
+}
+
+func TestSuggestionOr(t *testing.T) {
+	inner := New(ErrCodeSchemaValidation, "bad").WithSuggestion("update raioz")
+	tests := []struct {
+		name string
+		err  error
+		want string
+	}{
+		{"direct", inner, "update raioz"},
+		{"wrapped", &wrappedError{err: inner}, "update raioz"},
+		{"no suggestion", New(ErrCodeSchemaValidation, "bad"), "fallback"},
+		{"plain error", &wrappedError{err: fmt.Errorf("x")}, "fallback"},
+		{"nil", nil, "fallback"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := SuggestionOr(tt.err, "fallback"); got != tt.want {
+				t.Errorf("got %q, want %q", got, tt.want)
+			}
+		})
+	}
 }
 
 // wrappedError is a test helper that wraps an error

@@ -230,7 +230,6 @@ func TestShouldEnableService(t *testing.T) {
 
 func TestFilterByFeatureFlags(t *testing.T) {
 	deps := &Deps{
-		SchemaVersion: "1.0",
 		Project: Project{
 			Name: "test",
 		},

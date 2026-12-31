@@ -25,12 +25,6 @@ func TestVersionCmd(t *testing.T) {
 	}
 }
 
-func TestVersionDefaults(t *testing.T) {
-	if SchemaVersion != "1.0" {
-		t.Errorf("SchemaVersion = %s, want 1.0", SchemaVersion)
-	}
-}
-
 func TestPrintVersion(t *testing.T) {
 	tests := []struct {
 		name      string
@@ -47,7 +41,7 @@ func TestPrintVersion(t *testing.T) {
 			buildDate: "unknown",
 			wantLines: []string{
 				"raioz version dev",
-				"Schema version: 1.0",
+				"Schema version: 1",
 				"(Development build)",
 			},
 			wantNot: []string{
@@ -62,7 +56,7 @@ func TestPrintVersion(t *testing.T) {
 			buildDate: "2026-04-01T10:00:00",
 			wantLines: []string{
 				"raioz version v1.2.3",
-				"Schema version: 1.0",
+				"Schema version: 1",
 				"Commit: abc1234",
 				"Build date: 2026-04-01T10:00:00",
 			},
@@ -77,7 +71,7 @@ func TestPrintVersion(t *testing.T) {
 			buildDate: "",
 			wantLines: []string{
 				"raioz version v2.0.0",
-				"Schema version: 1.0",
+				"Schema version: 1",
 			},
 			wantNot: []string{
 				"Commit:",

@@ -15,7 +15,7 @@ func TestIsHostGatewayTarget(t *testing.T) {
 		{"ipv6 loopback", "::1", true},
 		{"dotted FQDN", "service.internal.example.com", true},
 		{"dotted IP", "10.0.0.5", true},
-		{"bare container name", "hypixo-postgres", false},
+		{"bare container name", "globex-postgres", false},
 		{"underscore container name", "my_app_db", false},
 	}
 	for _, tc := range cases {

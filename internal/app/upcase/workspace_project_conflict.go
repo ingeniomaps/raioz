@@ -19,7 +19,7 @@ const (
 // from a different project. Returns (result, mergedDeps, error).
 // When result is Proceed and mergedDeps is non-nil, the caller must use mergedDeps (merged configs).
 // When result is Proceed and mergedDeps is nil, the caller uses current deps (replace).
-// currentProjectDir is the absolute path to the current project (where .raioz.json is);
+// currentProjectDir is the absolute path to the current project (where raioz.yaml is);
 // used to resolve relative volumes per project when merging.
 func (uc *UseCase) checkWorkspaceProjectConflict(
 	ctx context.Context,

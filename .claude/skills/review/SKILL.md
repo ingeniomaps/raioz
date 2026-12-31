@@ -17,14 +17,13 @@ Run checks in this exact order. Stop at the first
 category with failures and report them — do not dump
 everything at once.
 
-### 1. File size (max 400 lines; tests + schema.go exempt)
+### 1. File size (max 400 lines; tests exempt)
 
 Production Go files cap at 400 lines. Tests (`*_test.go`) are
-exempt. `internal/config/schema.go` is also exempt — it holds a
-JSON Schema as a Go string constant, not Go logic.
+exempt.
 
 ```bash
-find . -name "*.go" ! -name "*_test.go" ! -name "schema.go" \
+find . -name "*.go" ! -name "*_test.go" \
   ! -path "*/vendor/*" ! -path "*/.context/*" \
   -exec sh -c 'lines=$(wc -l < "$1"); [ "$lines" -gt 400 ] && echo "$1: $lines lines"' _ {} \;
 ```

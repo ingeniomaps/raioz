@@ -16,12 +16,6 @@ import (
 
 func newValidateUC(
 	preflightErr, allErr, permErr error,
-	detectMissingFunc func(
-		*models.Deps, func(string, models.Service) string,
-	) ([]models.MissingDependency, error),
-	detectConflictsFunc func(
-		*models.Deps, func(string, models.Service) string,
-	) ([]models.DependencyConflict, error),
 ) *UseCase {
 	return NewUseCase(&Dependencies{
 		Validator: &mocks.MockValidator{
@@ -30,9 +24,6 @@ func newValidateUC(
 			CheckWorkspacePermissionsFunc: func(p string) error { return permErr },
 		},
 		Workspace: &mocks.MockWorkspaceManager{
-			MigrateLegacyServicesFunc: func(ws *workspace.Workspace, deps *models.Deps) error {
-				return nil
-			},
 			GetServicePathFunc: func(
 				ws *workspace.Workspace, n string, svc models.Service,
 			) string {
@@ -54,18 +45,14 @@ func newValidateUC(
 				return ""
 			},
 		},
-		ConfigLoader: &mocks.MockConfigLoader{
-			DetectMissingDependenciesFunc: detectMissingFunc,
-			DetectDependencyConflictsFunc: detectConflictsFunc,
-		},
 	})
 }
 
 func TestValidatePreflightFails(t *testing.T) {
 	initI18nUp(t)
-	uc := newValidateUC(errors.New("docker off"), nil, nil, nil, nil)
+	uc := newValidateUC(errors.New("docker off"), nil, nil)
 	err := uc.validate(
-		context.Background(), &models.Deps{}, &workspace.Workspace{Root: "/tmp"}, false,
+		context.Background(), &models.Deps{}, &workspace.Workspace{Root: "/tmp"},
 	)
 	if err == nil {
 		t.Error("expected preflight error to propagate")
@@ -74,9 +61,9 @@ func TestValidatePreflightFails(t *testing.T) {
 
 func TestValidateAllFails(t *testing.T) {
 	initI18nUp(t)
-	uc := newValidateUC(nil, errors.New("bad config"), nil, nil, nil)
+	uc := newValidateUC(nil, errors.New("bad config"), nil)
 	err := uc.validate(
-		context.Background(), &models.Deps{}, &workspace.Workspace{Root: "/tmp"}, false,
+		context.Background(), &models.Deps{}, &workspace.Workspace{Root: "/tmp"},
 	)
 	if err == nil {
 		t.Error("expected validate.All error to propagate")
@@ -85,16 +72,9 @@ func TestValidateAllFails(t *testing.T) {
 
 func TestValidateSuccess(t *testing.T) {
 	initI18nUp(t)
-	uc := newValidateUC(nil, nil, nil,
-		func(*models.Deps, func(string, models.Service) string) ([]models.MissingDependency, error) {
-			return nil, nil
-		},
-		func(*models.Deps, func(string, models.Service) string) ([]models.DependencyConflict, error) {
-			return nil, nil
-		},
-	)
+	uc := newValidateUC(nil, nil, nil)
 	err := uc.validate(
-		context.Background(), &models.Deps{}, &workspace.Workspace{Root: "/tmp"}, false,
+		context.Background(), &models.Deps{}, &workspace.Workspace{Root: "/tmp"},
 	)
 	if err != nil {
 		t.Errorf("expected success, got %v", err)
@@ -103,198 +83,12 @@ func TestValidateSuccess(t *testing.T) {
 
 func TestValidateWorkspacePermissionFails(t *testing.T) {
 	initI18nUp(t)
-	uc := newValidateUC(nil, nil, errors.New("no perm"),
-		func(*models.Deps, func(string, models.Service) string) ([]models.MissingDependency, error) {
-			return nil, nil
-		},
-		func(*models.Deps, func(string, models.Service) string) ([]models.DependencyConflict, error) {
-			return nil, nil
-		},
-	)
+	uc := newValidateUC(nil, nil, errors.New("no perm"))
 	err := uc.validate(
-		context.Background(), &models.Deps{}, &workspace.Workspace{Root: "/tmp"}, false,
+		context.Background(), &models.Deps{}, &workspace.Workspace{Root: "/tmp"},
 	)
 	if err == nil {
 		t.Error("expected permissions error to propagate")
-	}
-}
-
-// --- handleDependencyConflicts ------------------------------------------------
-
-func TestHandleDependencyConflictsNone(t *testing.T) {
-	initI18nUp(t)
-	uc := NewUseCase(&Dependencies{
-		Workspace: &mocks.MockWorkspaceManager{
-			GetServicePathFunc: func(
-				ws *workspace.Workspace, n string, svc models.Service,
-			) string {
-				return "/" + n
-			},
-		},
-		ConfigLoader: &mocks.MockConfigLoader{
-			DetectDependencyConflictsFunc: func(
-				*models.Deps, func(string, models.Service) string,
-			) ([]models.DependencyConflict, error) {
-				return nil, nil
-			},
-		},
-	})
-	shouldContinue, _, err := uc.handleDependencyConflicts(context.Background(),
-		&models.Deps{}, &workspace.Workspace{Root: "/tmp"}, false,
-	)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !shouldContinue {
-		t.Error("should continue when no conflicts")
-	}
-}
-
-func TestHandleDependencyConflictsDetectError(t *testing.T) {
-	initI18nUp(t)
-	uc := NewUseCase(&Dependencies{
-		Workspace: &mocks.MockWorkspaceManager{
-			GetServicePathFunc: func(
-				ws *workspace.Workspace, n string, svc models.Service,
-			) string {
-				return "/" + n
-			},
-		},
-		ConfigLoader: &mocks.MockConfigLoader{
-			DetectDependencyConflictsFunc: func(
-				*models.Deps, func(string, models.Service) string,
-			) ([]models.DependencyConflict, error) {
-				return nil, errors.New("boom")
-			},
-		},
-	})
-	_, _, err := uc.handleDependencyConflicts(context.Background(),
-		&models.Deps{}, &workspace.Workspace{Root: "/tmp"}, false,
-	)
-	if err == nil {
-		t.Error("expected error")
-	}
-}
-
-func TestHandleDependencyConflictsDryRun(t *testing.T) {
-	initI18nUp(t)
-	uc := NewUseCase(&Dependencies{
-		Workspace: &mocks.MockWorkspaceManager{
-			GetServicePathFunc: func(
-				ws *workspace.Workspace, n string, svc models.Service,
-			) string {
-				return "/" + n
-			},
-		},
-		ConfigLoader: &mocks.MockConfigLoader{
-			DetectDependencyConflictsFunc: func(
-				*models.Deps, func(string, models.Service) string,
-			) ([]models.DependencyConflict, error) {
-				return []models.DependencyConflict{
-					{ServiceName: "svc", Differences: []string{"branch differs"}},
-				}, nil
-			},
-		},
-	})
-	shouldContinue, _, err := uc.handleDependencyConflicts(context.Background(),
-		&models.Deps{}, &workspace.Workspace{Root: "/tmp"}, true,
-	)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if shouldContinue {
-		t.Error("dry-run should abort on conflicts")
-	}
-}
-
-// --- handleDependencyAssist ---------------------------------------------------
-
-func TestHandleDependencyAssistNone(t *testing.T) {
-	initI18nUp(t)
-	uc := NewUseCase(&Dependencies{
-		Workspace: &mocks.MockWorkspaceManager{
-			GetServicePathFunc: func(
-				ws *workspace.Workspace, n string, svc models.Service,
-			) string {
-				return "/" + n
-			},
-		},
-		ConfigLoader: &mocks.MockConfigLoader{
-			DetectMissingDependenciesFunc: func(
-				*models.Deps, func(string, models.Service) string,
-			) ([]models.MissingDependency, error) {
-				return nil, nil
-			},
-		},
-	})
-	ok, added, err := uc.handleDependencyAssist(context.Background(),
-		&models.Deps{}, &workspace.Workspace{Root: "/tmp"}, false,
-	)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !ok {
-		t.Error("should continue when no missing deps")
-	}
-	if added == nil {
-		t.Error("added should be non-nil empty slice")
-	}
-}
-
-func TestHandleDependencyAssistDryRun(t *testing.T) {
-	initI18nUp(t)
-	uc := NewUseCase(&Dependencies{
-		Workspace: &mocks.MockWorkspaceManager{
-			GetServicePathFunc: func(
-				ws *workspace.Workspace, n string, svc models.Service,
-			) string {
-				return "/" + n
-			},
-		},
-		ConfigLoader: &mocks.MockConfigLoader{
-			DetectMissingDependenciesFunc: func(
-				*models.Deps, func(string, models.Service) string,
-			) ([]models.MissingDependency, error) {
-				return []models.MissingDependency{
-					{ServiceName: "cache", RequiredBy: "api"},
-				}, nil
-			},
-		},
-	})
-	ok, _, err := uc.handleDependencyAssist(context.Background(),
-		&models.Deps{}, &workspace.Workspace{Root: "/tmp"}, true,
-	)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if ok {
-		t.Error("dry-run should abort on missing deps")
-	}
-}
-
-func TestHandleDependencyAssistDetectError(t *testing.T) {
-	initI18nUp(t)
-	uc := NewUseCase(&Dependencies{
-		Workspace: &mocks.MockWorkspaceManager{
-			GetServicePathFunc: func(
-				ws *workspace.Workspace, n string, svc models.Service,
-			) string {
-				return "/" + n
-			},
-		},
-		ConfigLoader: &mocks.MockConfigLoader{
-			DetectMissingDependenciesFunc: func(
-				*models.Deps, func(string, models.Service) string,
-			) ([]models.MissingDependency, error) {
-				return nil, errors.New("boom")
-			},
-		},
-	})
-	_, _, err := uc.handleDependencyAssist(context.Background(),
-		&models.Deps{}, &workspace.Workspace{Root: "/tmp"}, false,
-	)
-	if err == nil {
-		t.Error("expected error")
 	}
 }
 
@@ -332,10 +126,8 @@ func TestPrepareDockerResourcesSuccess(t *testing.T) {
 		},
 	})
 	deps := &models.Deps{
-		SchemaVersion: "2.0",
-		SourceFormat:  models.SourceFormatYAML,
-		Project:       models.Project{Name: "p"},
-		Network:       models.NetworkConfig{Name: "test-net"},
+		Project: models.Project{Name: "p"},
+		Network: models.NetworkConfig{Name: "test-net"},
 	}
 	err := uc.prepareDockerResources(
 		context.Background(), deps, &workspace.Workspace{Root: "/tmp"},

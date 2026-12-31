@@ -23,9 +23,8 @@ func initI18nUp(t *testing.T) {
 
 func validDeps() *models.Deps {
 	return &models.Deps{
-		SchemaVersion: "1.0",
-		Network:       models.NetworkConfig{Name: "test-net"},
-		Project:       models.Project{Name: "test-project"},
+		Network: models.NetworkConfig{Name: "test-net"},
+		Project: models.Project{Name: "test-project"},
 		Services: map[string]models.Service{
 			"api": {
 				Source: models.SourceConfig{Kind: "image", Image: "nginx", Tag: "latest"},

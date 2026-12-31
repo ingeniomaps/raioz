@@ -102,7 +102,7 @@ func validateTransitiveDependencies(deps *models.Deps) ([]CompatibilityIssue, er
 				Severity:    "error",
 				Service:     name,
 				Description: err.Error(),
-				Suggestion:  fmt.Sprintf("Add missing service/infra '%s' to .raioz.json", name),
+				Suggestion:  fmt.Sprintf("Add missing service or dependency '%s' to raioz.yaml", name),
 			})
 		}
 	}
@@ -115,7 +115,7 @@ func validateTransitiveDependencies(deps *models.Deps) ([]CompatibilityIssue, er
 				Severity:    "error",
 				Service:     "",
 				Description: fmt.Sprintf("Referenced dependency '%s' is not defined", refName),
-				Suggestion:  fmt.Sprintf("Add service/infra '%s' to .raioz.json", refName),
+				Suggestion:  fmt.Sprintf("Add service or dependency '%s' to raioz.yaml", refName),
 			})
 		}
 	}

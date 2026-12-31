@@ -77,17 +77,15 @@ func (uc *EnvShowUseCase) Execute(
 	projectDir, _ := filepath.Abs(filepath.Dir(opts.ConfigPath))
 	var entries []EnvEntry
 
-	// 1. Computed variables (YAML/orchestrated mode)
+	// 1. Computed variables
 	computed := map[string]bool{}
-	if deps.SourceFormat == models.SourceFormatYAML {
-		dm := uc.deps.DiscoveryManager
-		if dm == nil {
-			dm = discovery.NewManager()
-		}
-		for _, e := range resolveDiscoveryVars(ctx, dm, deps, projectDir, opts.ServiceName) {
-			computed[e.Key] = true
-			entries = append(entries, e)
-		}
+	dm := uc.deps.DiscoveryManager
+	if dm == nil {
+		dm = discovery.NewManager()
+	}
+	for _, e := range resolveDiscoveryVars(ctx, dm, deps, projectDir, opts.ServiceName) {
+		computed[e.Key] = true
+		entries = append(entries, e)
 	}
 
 	// 2. Env file variables. A computed var of the same name wins in the

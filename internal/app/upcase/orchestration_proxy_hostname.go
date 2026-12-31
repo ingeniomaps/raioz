@@ -4,6 +4,7 @@ import (
 	"raioz/internal/domain/interfaces"
 	"raioz/internal/domain/models"
 	"raioz/internal/netutil"
+	"raioz/internal/output"
 )
 
 // resolveHostnameAndAliases returns the proxy hostname override and the
@@ -103,4 +104,15 @@ func proxyTargetOverride(deps *models.Deps, name string) (string, int) {
 		return entry.Inline.ProxyOverride.Target, entry.Inline.ProxyOverride.Port
 	}
 	return "", 0
+}
+
+// printProxyURLs lists the HTTPS URLs the proxy exposes for each service.
+// Extracted so retry-success and first-try-success share the same output.
+func printProxyURLs(pm interfaces.ProxyManager, serviceNames []string) {
+	for _, name := range serviceNames {
+		url := pm.GetURL(name)
+		if url != "" {
+			output.PrintInfo(name + " -> " + url)
+		}
+	}
 }

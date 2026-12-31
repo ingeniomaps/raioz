@@ -173,7 +173,7 @@ services:
     command: make start
     stop: make stop
     proxy:
-      target: hypixo-keycloak   # container name on the shared network
+      target: globex-keycloak   # container name on the shared network
       port: 8080
 ```
 
@@ -265,7 +265,7 @@ project: my-project    # not "My Project" or "my_project"
 ### Migrating from .raioz.json
 
 ```
-[!!] .raioz.json is deprecated. Run 'raioz migrate yaml' to convert.
+.raioz.json is no longer supported — run `raioz migrate yaml` to convert to raioz.yaml (see ADR-038).
 ```
 
 **Fix:**

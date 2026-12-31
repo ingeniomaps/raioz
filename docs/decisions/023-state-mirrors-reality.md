@@ -97,9 +97,9 @@ When the Docker daemon is unreachable AND the operator invokes
 
 `forceOfflineCleanup` therefore:
 
-1. Stops host PIDs we tracked (`stopHostProcesses`).
-2. Removes `.raioz.state.json` from the project dir
-   (`cleanLocalState`).
+1. Runs the declared `stop:` commands and kills the host PIDs
+   recorded in `.raioz.state.json`.
+2. Removes `.raioz.state.json` from the project dir.
 3. Removes `raioz.root.json` via `root.Delete(ws)`.
 
 The teardown emits a warning naming the
@@ -111,6 +111,12 @@ breadcrumb-based auto-recovery because the path is opt-in and
 the documentation matches the behavior the operator already
 signed up for. Cross-references: ADR-029 (typed
 `ErrDaemonUnreachable` from infra), `internal/app/down_offline.go`.
+
+Without the flag, `raioz down` against a daemon that does not
+answer fails with `DOCKER_NOT_RUNNING` and leaves every state file
+in place. Until 2026-12-31 a project on `raioz.yaml` never reached
+this section: its config loaded, so it went straight to the normal
+teardown, which found no container and reported the project stopped.
 
 ## Consequences
 

@@ -10,7 +10,7 @@ Raioz is a **meta-orchestrator** CLI (Go) for local microservice development. It
 
 ### Config modes
 - **Primary**: `raioz.yaml` — minimal YAML with services (local) + dependencies (images)
-- **Legacy**: `.raioz.json` — deprecated with migration warning (`raioz migrate yaml`)
+- **Removed**: `.raioz.json` — every command rejects it; only `raioz migrate yaml` reads it
 
 ## Build & Development Commands
 
@@ -35,7 +35,7 @@ go test -v -run TestFunctionName ./internal/package/...
 
 All enforced in CI — each one fails the build:
 
-- **Max 400 lines per file** (excluding tests + `internal/config/schema.go` JSON blob) — `make check-lines`
+- **Max 400 lines per file** (excluding tests) — `make check-lines`
 - **Max 120 characters per line** — `make check-length`
 - **i18n catalogs in sync** — `make check-i18n`
 - **Test coverage >= 75%** — gated in the test job via `make check-coverage-file`, which reuses the
@@ -77,7 +77,7 @@ Clean Architecture: `cmd/` → `internal/cli/` → `internal/app/` → `internal
 - **internal/proxy/**: Caddy management. Generates Caddyfile, mkcert integration for local HTTPS. Routes support ws/sse/grpc.
 - **internal/discovery/**: Service discovery env vars based on cross-runtime network context.
 - **internal/watch/**: fsnotify-based file watcher with debounce. Restarts services on file changes.
-- **internal/config/**: Config loading (YAML + JSON), types, filtering, dependency resolution.
+- **internal/config/**: Config loading (YAML), types, filtering, dependency resolution.
 - **internal/docker/**: Docker operations, network/volume/port management, compose reading.
 - **internal/state/**: State persistence. `LocalState` in `.raioz.state.json` (project dir).
 - **internal/env/**: Environment variable resolution and templating.
@@ -128,7 +128,7 @@ services:                   # what I'm developing (always local)
     command: make start     # user-supplied launch
     stop: make stop
     proxy:                  # override when detection can't see the target
-      target: hypixo-keycloak
+      target: globex-keycloak
       port: 8080
 
 dependencies:               # what I need running (Docker images)
@@ -204,7 +204,7 @@ raioz does NOT protect against, see [docs/SECURITY.md](docs/SECURITY.md).
 - **[ADR-028](docs/decisions/028-shared-map-mutexes.md)** — `Manager.routes` (proxy) and `HostRunner.{processes,launchers}` (orchestrate) gain mutexes + helper methods (`recordPID`/`markLauncher`/`takePID`/`snapshotRoutes` etc). Iteration sites snapshot before doing slow work (docker exec, file writes) so the lock isn't held for seconds. Purely defensive — no current race, prevents the next concurrency feature from corrupting the maps.
 - **[ADR-029](docs/decisions/029-app-infra-imports-ratchet.md)** — Baseline ratchet for app-layer direct imports of `internal/{docker,proxy,orchestrate}`. `scripts/lint-app-infra-imports.sh` + `scripts/app-infra-imports-baseline.txt` keep ADR-012 Plan B honest: new files fail outright; existing 22 entries can leave the list when a feature migrates them through the segregated port. `make check-app-infra-imports` wired into `check` and CI.
 - **[ADR-030](docs/decisions/030-windows-ci-on-push.md)** — Windows runtime CI gate, push-only. New `Unit tests (Windows)` job on `windows-latest` runs `go test` against OS-sensitive packages (`naming`, `host`, `audit`, `workspace`, `proxy`, `lock`, `ignore`). Catches the runtime forks the cross-compile gate (v0.5.1) cannot: `os.Rename` semantics, `LockFileEx` vs `Flock`, `taskkill` vs `Setpgid`, XDG path fallbacks. Gated on push to develop/main so PRs don't pay the slower runner. See [docs/CI.md](docs/CI.md) for the matrix.
-- **[ADR-031](docs/decisions/031-version-field-warning-gate.md)** — `raioz.yaml`'s `version:` field becomes a warning-level gate in v0.6: missing / newer / older / malformed all emit distinct warnings instead of silent acceptance. Comparison is integer-only (`"1"`, `"2"` — not `"1.0"`/`"v1"`). Escalation plan published: v0.7 hard-errors past-version configs, v1.0 hard-errors any mismatch.
+- **[ADR-031](docs/decisions/031-version-field-warning-gate.md)** — `raioz.yaml`'s `version:` is a gate: a declared version other than the current one (integer-only, so `"1.0"`/`"v1"` too) fails the load, in project and meta configs, before the full parse. An absent version loads as `"1"` with a warning, for the whole v1 series.
 - **[ADR-032](docs/decisions/032-proxy-interface-cleanup.md)** — `ProxyManager` port keeps only `Configure(cfg ProxyConfig)`; the 8 per-field setters (`SetDomain`, `SetTLSMode`, …) introduced in ADR-013 are gone. `ProxyConfig.TLSMode` is the typed `interfaces.TLSMode` enum (`TLSModeLocal` / `TLSModeACME` / `TLSModeManual`), not a free-form string. Caddy vocabulary (`"mkcert"`/`"letsencrypt"`) lives only inside the proxy adapter via `caddyTLSValue`; user YAML still accepts the legacy aliases through `ParseTLSMode`.
 - **[ADR-033](docs/decisions/033-goreleaser-pr-dry-run.md)** — `release-dry-run` job in `ci.yml` runs `goreleaser release --snapshot --clean --skip=publish,sign` on every PR/push. Catches packaging-time regressions (archive templates, changelog regex, `verify-stamp.sh` script) that the cross-compile gate can't see. On failure uploads `dist/` as a 7-day artifact for inspection. ~1-2 min added to CI per PR.
 - **[ADR-034](docs/decisions/034-host-runner-log-fd-cleanup.md)** — `HostRunner.Start`'s wait goroutine owns the parent-side log fd. After `cmd.Wait()` returns, the goroutine closes `logFile` so every exit path (clean-in-window / error / survived-window) releases exactly once. Watch-mode sessions no longer accumulate fds until GC. Regression test `host_runner_fd_linux_test.go` polls `/proc/self/fd`.
@@ -244,7 +244,6 @@ silently every release that adds a command (issue 025).
 
 - **CLI**: spf13/cobra
 - **TUI**: charmbracelet/bubbletea, charmbracelet/lipgloss
-- **JSON Schema**: xeipuuv/gojsonschema
 - **YAML**: gopkg.in/yaml.v3
 - **File watching**: fsnotify/fsnotify
 - **Go version**: 1.26

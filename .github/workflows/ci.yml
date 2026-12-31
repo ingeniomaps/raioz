@@ -26,9 +26,9 @@ jobs:
         with:
           version: v2.12.2
 
-      - name: Check file line count (400 max, excluding schema.go JSON blob)
+      - name: Check file line count (400 max)
         run: |
-          bad=$(find . -name "*.go" ! -name "*_test.go" ! -name "schema.go" \
+          bad=$(find . -name "*.go" ! -name "*_test.go" \
             ! -path "*/vendor/*" ! -path "*/.context/*" \
             -exec sh -c 'n=$(wc -l < "$1"); [ "$n" -gt 400 ] && echo "$1: $n lines"' _ {} \;)
           if [ -n "$bad" ]; then
@@ -74,9 +74,6 @@ jobs:
 
       - name: Check app-layer infra imports baseline (issue 049)
         run: make check-app-infra-imports
-
-      - name: Check dual-flow readers baseline (issue 069)
-        run: make check-dual-flow
 
       - name: Check install.sh verify_sha256 (issue 081)
         run: make check-install

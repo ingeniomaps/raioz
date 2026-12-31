@@ -73,7 +73,7 @@ deps do run as raioz containers, but those carry an empty
 the GC were originally blind to such a project: a sibling's
 `down` would prune its route file as orphaned, pass the gate, and
 tear the proxy down from under it (issue 021, workspace
-`gouduet`). Two rules close the hole; both follow one principle —
+`hooli`). Two rules close the hole; both follow one principle —
 **pruning and teardown require positive proof of death, never
 mere absence of proof of life**:
 
@@ -133,6 +133,14 @@ transient Docker outage. The error-swallowing
 `ListContainersByLabels` is reserved for best-effort callers; any
 caller that deletes state on the basis of absence must use the
 error-returning variant.
+
+### A partial `up` keeps live routes
+
+`up` rewrites the project's routes whole. With `--only` or
+`--profile` that dropped the URL of every service left out, still
+running or not. `keepOmittedRoutes` reads the previous routes and
+adds back those of names the config still declares, whose target
+is not proven dead, and whose hostname this run did not take.
 
 ### Atomic route file writes
 

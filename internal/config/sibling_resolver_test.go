@@ -13,7 +13,7 @@ import (
 func TestResolveSibling_Valid(t *testing.T) {
 	dir := t.TempDir()
 	body := "" +
-		"workspace: hypixo\n" +
+		"workspace: globex\n" +
 		"project: keycloak\n" +
 		"services:\n" +
 		"  keycloak:\n" +
@@ -30,8 +30,8 @@ func TestResolveSibling_Valid(t *testing.T) {
 	if sib.Project != "keycloak" {
 		t.Errorf("Project = %q, want keycloak", sib.Project)
 	}
-	if sib.Workspace != "hypixo" {
-		t.Errorf("Workspace = %q, want hypixo", sib.Workspace)
+	if sib.Workspace != "globex" {
+		t.Errorf("Workspace = %q, want globex", sib.Workspace)
 	}
 	if sib.Dir != dir {
 		t.Errorf("Dir = %q, want %q", sib.Dir, dir)
@@ -84,7 +84,7 @@ func TestResolveSibling_MalformedYAML(t *testing.T) {
 
 func TestResolveSibling_MissingProject(t *testing.T) {
 	dir := t.TempDir()
-	body := "workspace: hypixo\n" // no project:
+	body := "workspace: globex\n" // no project:
 	if err := os.WriteFile(filepath.Join(dir, "raioz.yaml"), []byte(body), 0o644); err != nil {
 		t.Fatalf("write: %v", err)
 	}
@@ -104,7 +104,7 @@ func TestResolveSibling_MissingProject(t *testing.T) {
 func TestResolveSibling_RejectsMetaKind(t *testing.T) {
 	dir := t.TempDir()
 	body := "" +
-		"project: hypixo-meta\n" +
+		"project: globex-meta\n" +
 		"kind: meta\n" +
 		"projects:\n" +
 		"  - path: ./keycloak\n"
@@ -191,8 +191,8 @@ func TestValidateSiblingWorkspace(t *testing.T) {
 	}{
 		{
 			name:      "match",
-			consumer:  "hypixo",
-			sibWS:     "hypixo",
+			consumer:  "globex",
+			sibWS:     "globex",
 			wantError: "",
 		},
 		{
@@ -204,18 +204,18 @@ func TestValidateSiblingWorkspace(t *testing.T) {
 		{
 			name:      "consumer empty, sibling set",
 			consumer:  "",
-			sibWS:     "hypixo",
+			sibWS:     "globex",
 			wantError: "consumer\n declares none",
 		},
 		{
 			name:      "sibling empty, consumer set",
-			consumer:  "hypixo",
+			consumer:  "globex",
 			sibWS:     "",
 			wantError: "sibling project",
 		},
 		{
 			name:      "mismatch",
-			consumer:  "hypixo",
+			consumer:  "globex",
 			sibWS:     "acme",
 			wantError: "must share a workspace",
 		},
@@ -236,7 +236,7 @@ func TestValidateSiblingWorkspace(t *testing.T) {
 }
 
 func TestValidateSiblingWorkspace_NilSibling(t *testing.T) {
-	if err := ValidateSiblingWorkspace("hypixo", nil); err == nil {
+	if err := ValidateSiblingWorkspace("globex", nil); err == nil {
 		t.Error("expected nil-sibling error, got nil")
 	}
 }
@@ -250,14 +250,14 @@ func TestValidateSiblingWorkspace_NilSibling(t *testing.T) {
 func TestResolveSibling_CollectsProxyTargets(t *testing.T) {
 	dir := t.TempDir()
 	body := "" +
-		"workspace: hypixo\n" +
+		"workspace: globex\n" +
 		"project: keycloak\n" +
 		"services:\n" +
 		"  keycloak:\n" +
 		"    path: .\n" +
 		"    command: make start\n" +
 		"    proxy:\n" +
-		"      target: hypixo-keycloak\n" +
+		"      target: globex-keycloak\n" +
 		"      port: 8080\n" +
 		"  admin:\n" +
 		"    path: ./admin\n"
@@ -269,15 +269,15 @@ func TestResolveSibling_CollectsProxyTargets(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ResolveSibling: %v", err)
 	}
-	if len(sib.ProxyTargets) != 1 || sib.ProxyTargets[0] != "hypixo-keycloak" {
-		t.Errorf("ProxyTargets = %v, want [hypixo-keycloak]", sib.ProxyTargets)
+	if len(sib.ProxyTargets) != 1 || sib.ProxyTargets[0] != "globex-keycloak" {
+		t.Errorf("ProxyTargets = %v, want [globex-keycloak]", sib.ProxyTargets)
 	}
 }
 
 func TestResolveSibling_NoProxyTargetWhenAbsent(t *testing.T) {
 	dir := t.TempDir()
 	body := "" +
-		"workspace: hypixo\n" +
+		"workspace: globex\n" +
 		"project: api\n" +
 		"services:\n" +
 		"  api:\n" +

@@ -11,8 +11,6 @@ var profileNameRegex = regexp.MustCompile(`^[a-z0-9-]+$`)
 // Returns filtered deps and a list of services that were replaced with mocks
 func FilterByFeatureFlags(deps *Deps, profile string, envVars map[string]string) (*Deps, []string) {
 	filtered := &Deps{
-		SchemaVersion:      deps.SchemaVersion,
-		SourceFormat:       deps.SourceFormat,
 		Workspace:          deps.Workspace,
 		Network:            deps.Network,
 		Project:            deps.Project,
