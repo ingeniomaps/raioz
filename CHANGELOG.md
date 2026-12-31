@@ -4,6 +4,41 @@ All notable changes to this project are documented here.
 
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.18.0](https://github.com/ingeniomaps/raioz/compare/v0.17.0...v0.18.0) (2026-12-31)
+
+
+### ⚠ BREAKING CHANGES
+
+* **up:** `up --profile X` starts only the services of that profile, the untagged ones and what they need. It fails when no service declares X, or when the config is `kind: meta`.
+* **cli:** the error of a failed command is on stderr. Scripts that read it from stdout must redirect it with `2>&1`.
+* **config:** .raioz.json is read only by `raioz migrate yaml`. `raioz down` fails when Docker is unreachable unless --force-state-cleanup is given.
+* **config:** a declared `version:` other than "1" fails the load in every command, `down` included. Set `version: "1"`, or update raioz if the file was written for a newer release.
+
+### Features
+
+* **config:** drop the .raioz.json format ([0ebfb70](https://github.com/ingeniomaps/raioz/commit/0ebfb701ab28397703bd0c2da93180514437a8f9))
+* **config:** refuse unsupported schema versions ([3661dd7](https://github.com/ingeniomaps/raioz/commit/3661dd7f55757e9b479174604908a48da2c212d0))
+* **up:** make --profile select services ([a16d910](https://github.com/ingeniomaps/raioz/commit/a16d910af6a369827284aec186a051d2515bea54))
+
+
+### Bug Fixes
+
+* **cli:** accept -- before the exec command ([367f4af](https://github.com/ingeniomaps/raioz/commit/367f4afcdef793134c9822f873291416b63636cc))
+* **cli:** print the final error on stderr ([64d6e37](https://github.com/ingeniomaps/raioz/commit/64d6e37ac0d9727fb140af801bd9dfd92c079162))
+* **cli:** report an invalid config in raioz hosts ([a1ab5fa](https://github.com/ingeniomaps/raioz/commit/a1ab5fae7718263a6a3dd38c15c0b9b24272b341))
+* **health:** ignore services nobody asked to start ([5bb878c](https://github.com/ingeniomaps/raioz/commit/5bb878c9a2c8cf7ae3d01dab3e5f1ceb419dde61))
+* **proxy:** keep live routes on a partial up ([36bef8f](https://github.com/ingeniomaps/raioz/commit/36bef8f7d4d7ac29d3ad7fed73f3a8371b428e2c))
+
+
+### Documentation
+
+* state what stays compatible from 1.0 ([b493725](https://github.com/ingeniomaps/raioz/commit/b493725c01d1e56e5172802aaeb8bf2e0def78af))
+
+
+### Build
+
+* **ci:** retire the .raioz.json gates ([27e750e](https://github.com/ingeniomaps/raioz/commit/27e750ec87601c2afce7462ecf81ee52e6c4e336))
+
 ## [0.17.0](https://github.com/ingeniomaps/raioz/compare/v0.16.3...v0.17.0) (2026-12-30)
 
 
