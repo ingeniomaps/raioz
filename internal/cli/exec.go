@@ -39,7 +39,7 @@ var execCmd = &cobra.Command{
 		useCase := app.NewExecUseCase(deps)
 
 		serviceName := args[0]
-		command := args[1:]
+		command := execCommandArgs(args[1:])
 
 		return useCase.Execute(ctx, app.ExecOptions{
 			ConfigPath:  configPath,
@@ -49,6 +49,15 @@ var execCmd = &cobra.Command{
 			Interactive: execInteractive,
 		})
 	},
+}
+
+// execCommandArgs drops the `--` that separates the service from its command,
+// as docker compose and kubectl users type it.
+func execCommandArgs(args []string) []string {
+	if len(args) > 0 && args[0] == "--" {
+		return args[1:]
+	}
+	return args
 }
 
 func init() {

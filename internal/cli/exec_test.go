@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"slices"
 	"testing"
 )
 
@@ -75,5 +76,25 @@ func TestExecCmdRegisteredOnRoot(t *testing.T) {
 	}
 	if !found {
 		t.Error("execCmd not registered on rootCmd")
+	}
+}
+
+func TestExecCommandArgs(t *testing.T) {
+	tests := []struct {
+		name     string
+		in, want []string
+	}{
+		{"no command", nil, nil},
+		{"plain", []string{"ls", "-la"}, []string{"ls", "-la"}},
+		{"separator", []string{"--", "ls"}, []string{"ls"}},
+		{"separator alone opens the shell", []string{"--"}, nil},
+		{"later separator belongs to the command", []string{"npm", "run", "--", "x"}, []string{"npm", "run", "--", "x"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := execCommandArgs(tt.in); !slices.Equal(got, tt.want) {
+				t.Errorf("got %v, want %v", got, tt.want)
+			}
+		})
 	}
 }
