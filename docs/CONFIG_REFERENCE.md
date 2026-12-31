@@ -231,7 +231,7 @@ and starts with the native tool (go run, npm dev, etc.).
 | `proxy` | object | no | — | Override proxy target/port when detection can't see the service (e.g., `command:` launches its own compose stack). See [Service proxy override](#service-proxy-override). |
 | `command` | string | no | — | User-supplied launch command. Overrides runtime auto-detection. Split into arguments the way a shell does (quotes and `\` keep spaces together) but **not** run by a shell: for `&&`, pipes or variables write `sh -c "..."`. Same for `stop`. |
 | `stop` | string | no | — | User-supplied stop command, paired with `command`. Falls back to SIGTERM on the PID if absent. |
-| `profiles` | string or list | no | — | Profile tags for selective startup (`raioz up --profile X`). |
+| `profiles` | string or list | no | — | Profile tags for selective startup. `raioz up --profile X` starts the services tagged `X`, the ones without `profiles`, what those list in `dependsOn`, and every dependency. Without the flag everything starts. A profile no service declares is an error. |
 | `git` | string | no | — | Git repository URL. Raioz clones it to `path`. |
 | `branch` | string | no | — | Git branch to checkout. Used with `git`. |
 | `auth` | string | no | — | Auth provider selector for private repos: `inherit` / `gh` / `ssh`. See [Auth providers](#auth-providers-for-private-git-repos) below. |

@@ -56,6 +56,10 @@ var upCmd = &cobra.Command{
 		// Resolve config path: empty -> the default candidates; otherwise the given path
 		configPath = ResolveConfigPath(configPath)
 
+		if err := rejectProfileOnMeta(configPath, profile); err != nil {
+			return err
+		}
+
 		// If the config is a meta-orchestrator, delegate to the
 		// MetaRunner before initializing project-mode dependencies.
 		if handled, metaErr := tryHandleMeta(
@@ -141,7 +145,7 @@ func mergeOnlyArgs(args, flag []string) []string {
 
 func init() {
 	upCmd.Flags().StringVarP(&configPath, "file", "f", "", "Path to config file (auto-detects if omitted)")
-	upCmd.Flags().StringVarP(&profile, "profile", "p", "", "Profile to use (frontend/backend)")
+	upCmd.Flags().StringVarP(&profile, "profile", "p", "", "Start only the services of this profile")
 	upCmd.Flags().BoolVar(&forceReclone, "force-reclone", false, "Force re-clone of all git repositories")
 	upCmd.Flags().BoolVar(&dryRun, "dry-run", false, "Show what would be done without making changes")
 	upCmd.Flags().StringSliceVar(&onlyServices, "only", nil, "Start only these services (with their dependencies)")

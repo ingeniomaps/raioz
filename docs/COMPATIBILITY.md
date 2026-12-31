@@ -87,7 +87,6 @@ binary does not restart what is running.
   `proxy.image`.
 - **Going back** to an older binary over the state of a newer one.
 - **Go packages**: everything lives under `internal/`.
-- **`raioz up --profile`**, while it has no effect on `raioz.yaml`.
 
 A fix for a security problem, or for behavior that contradicts the
 documentation, can ship in any release even if someone relied on it.

@@ -33,10 +33,9 @@ func (uc *UseCase) applyFilters(deps *models.Deps, profile string, only []string
 		).WithError(err)
 	}
 
-	// The flag belonged to the removed .raioz.json format. Say so instead of
-	// accepting any name and changing nothing.
-	if profile != "" {
-		output.PrintWarning(i18n.T("up.profile_ignored", profile))
+	deps, err := filterByProfile(deps, profile, only)
+	if err != nil {
+		return nil, err
 	}
 
 	if len(deps.Profiles) > 0 {
