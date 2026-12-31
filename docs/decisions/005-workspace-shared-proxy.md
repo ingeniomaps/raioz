@@ -134,6 +134,14 @@ transient Docker outage. The error-swallowing
 caller that deletes state on the basis of absence must use the
 error-returning variant.
 
+### A partial `up` keeps live routes
+
+`up` rewrites the project's routes whole. With `--only` or
+`--profile` that dropped the URL of every service left out, still
+running or not. `keepOmittedRoutes` reads the previous routes and
+adds back those of names the config still declares, whose target
+is not proven dead, and whose hostname this run did not take.
+
 ### Atomic route file writes
 
 `SaveProjectRoutes` writes each project file via temp file +

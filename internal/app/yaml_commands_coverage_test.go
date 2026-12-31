@@ -434,3 +434,5 @@ func (m *mockProxyManager) SetPublish(*bool)                 {}
 func (m *mockProxyManager) IsPublished() bool                { return true }
 func (m *mockProxyManager) HostsLine() string                { return "" }
 func (m *mockProxyManager) Configure(interfaces.ProxyConfig) {}
+
+func (m *mockProxyManager) PersistedRoutes(string) []interfaces.ProxyRoute { return nil }

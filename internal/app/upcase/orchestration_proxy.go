@@ -39,6 +39,7 @@ func (uc *UseCase) startProxy(
 
 	enrichDetectionsWithExposedPorts(ctx, deps, detections)
 
+	var routes []interfaces.ProxyRoute
 	for name := range detections {
 		if !shouldProxy(deps, name) {
 			logging.DebugWithContext(ctx, "Skipping non-HTTP dependency from proxy",
@@ -51,7 +52,9 @@ func (uc *UseCase) startProxy(
 			logging.WarnWithContext(ctx, "Failed to add proxy route",
 				"service", name, "error", err.Error())
 		}
+		routes = append(routes, route)
 	}
+	uc.keepOmittedRoutes(ctx, docker.NewLookup(), deps, routes, networkName)
 
 	// Persist this project's routes BEFORE Start so that when Start (or the
 	// internal Reload it triggers when the proxy is already up) regenerates
@@ -207,17 +210,6 @@ func promptProxyFailureAction() int {
 // portable across Linux/macOS and sufficient for our needs.
 func stdinIsInteractive() bool {
 	return fsutil.IsTerminal(os.Stdin)
-}
-
-// printProxyURLs lists the HTTPS URLs the proxy exposes for each service.
-// Extracted so retry-success and first-try-success share the same output.
-func printProxyURLs(pm interfaces.ProxyManager, serviceNames []string) {
-	for _, name := range serviceNames {
-		url := pm.GetURL(name)
-		if url != "" {
-			output.PrintInfo(name + " -> " + url)
-		}
-	}
 }
 
 // Image classification (which deps speak binary protocols and shouldn't get

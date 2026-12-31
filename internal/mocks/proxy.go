@@ -21,6 +21,7 @@ type MockProxyManager struct {
 	AddRouteFunc               func(ctx context.Context, route interfaces.ProxyRoute) error
 	RemoveRouteFunc            func(ctx context.Context, serviceName string) error
 	RetargetRouteFunc          func(ctx context.Context, network, service, target string, port int) error
+	PersistedRoutesFunc        func(networkName string) []interfaces.ProxyRoute
 	GetURLFunc                 func(serviceName string) string
 	ReloadFunc                 func(ctx context.Context) error
 	StatusFunc                 func(ctx context.Context) (bool, error)
@@ -100,6 +101,13 @@ func (m *MockProxyManager) RetargetRoute(
 ) error {
 	if m.RetargetRouteFunc != nil {
 		return m.RetargetRouteFunc(ctx, networkName, service, target, port)
+	}
+	return nil
+}
+
+func (m *MockProxyManager) PersistedRoutes(networkName string) []interfaces.ProxyRoute {
+	if m.PersistedRoutesFunc != nil {
+		return m.PersistedRoutesFunc(networkName)
 	}
 	return nil
 }

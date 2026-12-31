@@ -53,6 +53,12 @@ func TestRetargetRoute(t *testing.T) {
 				return string(out)
 			}
 
+			next := NewManager("/certs")
+			next.Configure(cfg)
+			if got := next.PersistedRoutes("net"); len(got) != 2 {
+				t.Errorf("a later run reads %d routes, want 2", len(got))
+			}
+
 			if got := retarget("api", 3001); strings.Contains(got, "reload") {
 				t.Error("an unchanged route must not reload the proxy")
 			}

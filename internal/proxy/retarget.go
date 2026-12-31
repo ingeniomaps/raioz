@@ -44,20 +44,10 @@ func (m *Manager) retargetPersisted(service, target string, port int) (bool, err
 	}
 	defer release()
 
-	path := m.projectRoutesPath()
-	if !m.isWorkspaceShared() {
-		path = filepath.Join(naming.ProxyDir(m.networkName), projectRoutesFile)
-	}
-	data, err := os.ReadFile(path)
-	if os.IsNotExist(err) {
-		return false, nil
-	}
+	path := m.ownRoutesPath(m.networkName)
+	pp, err := readPersistedProject(path)
 	if err != nil {
-		return false, fmt.Errorf("failed to read routes file: %w", err)
-	}
-	var pp persistedProject
-	if err := json.Unmarshal(data, &pp); err != nil {
-		return false, fmt.Errorf("failed to parse routes file: %w", err)
+		return false, err
 	}
 
 	changed := false
@@ -83,8 +73,40 @@ func (m *Manager) retargetPersisted(service, target string, port int) (bool, err
 	return true, nil
 }
 
+// PersistedRoutes returns the routes this project's last `up` wrote.
+func (m *Manager) PersistedRoutes(networkName string) []interfaces.ProxyRoute {
+	pp, err := readPersistedProject(m.ownRoutesPath(networkName))
+	if err != nil {
+		logging.Warn("failed to read the project's proxy routes", "error", err.Error())
+	}
+	return pp.Routes
+}
+
+func (m *Manager) ownRoutesPath(networkName string) string {
+	if m.isWorkspaceShared() {
+		return m.projectRoutesPath()
+	}
+	return filepath.Join(naming.ProxyDir(networkName), projectRoutesFile)
+}
+
+// readPersistedProject returns an empty project when the file is missing.
+func readPersistedProject(path string) (persistedProject, error) {
+	var pp persistedProject
+	data, err := os.ReadFile(path)
+	if os.IsNotExist(err) {
+		return pp, nil
+	}
+	if err != nil {
+		return pp, fmt.Errorf("failed to read routes file: %w", err)
+	}
+	if err := json.Unmarshal(data, &pp); err != nil {
+		return persistedProject{}, fmt.Errorf("failed to parse routes file: %w", err)
+	}
+	return pp, nil
+}
+
 // saveOwnRoutes records the routes a per-project Caddyfile was rendered
-// from. Best effort: only a later RetargetRoute reads it.
+// from, for a later RetargetRoute or partial `up`. Best effort.
 func (m *Manager) saveOwnRoutes(dir string, routes []interfaces.ProxyRoute) {
 	pp := persistedProject{
 		Project: m.projectName, Domain: m.domain, TLSMode: m.tlsMode,

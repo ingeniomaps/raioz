@@ -14,7 +14,9 @@ type Deps struct {
 	ProjectRoot        string                `json:"projectRoot,omitempty"`        // Absolute path to project dir
 
 	// New fields for raioz.yaml (meta-orchestrator mode)
-	Proxy       bool         `json:"proxy,omitempty"`     // Enable Caddy reverse proxy
+	Proxy bool `json:"proxy,omitempty"` // Enable Caddy reverse proxy
+	// Omitted names what the file declares and this `up` leaves out.
+	Omitted     []string     `json:"-"`
 	ProxyConfig *ProxyConfig `json:"-"`                   // Detailed proxy config (not serialized)
 	PreHook     HookCommands `json:"preHook,omitempty"`   // Run before raioz up
 	PreUpHook   HookCommands `json:"preUpHook,omitempty"` // Run after infra/sibling-spawn, before services (ADR-024)

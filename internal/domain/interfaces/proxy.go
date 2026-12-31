@@ -75,6 +75,9 @@ type ProxyManager interface {
 	// and reloads, leaving every other route as `up` wrote it. A no-op when
 	// the service has no route or nothing changed. Call after Configure.
 	RetargetRoute(ctx context.Context, networkName, service, target string, port int) error
+	// PersistedRoutes returns the routes this project's last `up` wrote,
+	// nil when there are none. Call after Configure.
+	PersistedRoutes(networkName string) []ProxyRoute
 	// GetURL returns the HTTPS URL for a service (e.g., "https://api.localhost").
 	GetURL(serviceName string) string
 	// Reload regenerates the proxy config and applies it without downtime.
