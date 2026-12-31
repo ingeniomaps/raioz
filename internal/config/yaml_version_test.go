@@ -129,35 +129,53 @@ func TestSchemaVersionWarnings_Direct(t *testing.T) {
 	}
 }
 
-// TestSchemaVersionWarnings_Mismatch guards ADR-031. The
-// helper must emit version-mismatch warnings so a config declaring a
-// schema this binary doesn't understand can't slip through silently.
-// The wantSubstr fragment pins enough text to catch drift without
-// reproducing the entire message.
-func TestSchemaVersionWarnings_Mismatch(t *testing.T) {
+// TestLoad_UnsupportedVersion guards ADR-031 on both loaders: a declared
+// schema this binary does not implement stops the load.
+func TestLoad_UnsupportedVersion(t *testing.T) {
+	project := "project: test\nservices:\n  api:\n    path: ./api\n"
+	meta := "kind: meta\nprojects:\n  - path: ./api\n"
+	// A newer schema may give a known field another type; the version must
+	// still be the error reported.
+	reshaped := "project: test\nservices: [api]\n"
 	tests := []struct {
-		name       string
-		version    string
-		wantSubstr string
+		name, version, body, want string
 	}{
-		{"newer schema (v99)", "99", "supports version: \"1\""},
-		{"newer schema (v2)", "2", "supports version: \"1\""},
-		{"older schema (v0)", "0", "expects version: \"1\""},
-		{"malformed (semver-shaped)", "1.0", "not a recognized schema number"},
-		{"malformed (string)", "abc", "not a recognized schema number"},
-		{"malformed (negative)", "-1", "not a recognized schema number"},
+		{"newer", `"2"`, project, "only supports"},
+		{"newer, reshaped field", `"2"`, reshaped, "only supports"},
+		{"older", `"0"`, project, "not a schema version"},
+		{"semver-shaped", `"1.0"`, project, "not a schema version"},
+		{"unquoted float", `1.0`, project, "not a schema version"},
+		{"word", `"abc"`, project, "not a schema version"},
+		{"negative", `"-1"`, project, "not a schema version"},
+		{"meta, newer", `"2"`, meta, "only supports"},
+		{"current", `"1"`, project, ""},
+		{"current, unquoted", `1`, project, ""},
+		{"meta, current", `"1"`, meta, ""},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := schemaVersionWarnings(&RaiozConfig{
-				Project: "x", Version: tt.version,
-			})
-			if len(got) != 1 {
-				t.Fatalf("expected exactly 1 warning, got %d: %v", len(got), got)
+			path := t.TempDir() + "/raioz.yaml"
+			if err := writeTestFile(path, "version: "+tt.version+"\n"+tt.body); err != nil {
+				t.Fatalf("write: %v", err)
 			}
-			if !strings.Contains(got[0], tt.wantSubstr) {
-				t.Errorf("warning missing expected fragment %q:\n  got: %s",
-					tt.wantSubstr, got[0])
+			_, isMeta, err := LoadMetaConfig(path)
+			if wantMeta := strings.HasPrefix(tt.body, "kind: meta"); isMeta != wantMeta {
+				t.Fatalf("isMeta = %v, want %v (err %v)", isMeta, wantMeta, err)
+			}
+			if !isMeta {
+				if err != nil {
+					t.Fatalf("meta loader must leave the error to the project loader, got %v", err)
+				}
+				_, err = LoadYAML(path)
+			}
+			if tt.want == "" {
+				if err != nil {
+					t.Fatalf("unexpected error: %v", err)
+				}
+				return
+			}
+			if err == nil || !strings.Contains(err.Error(), tt.want) {
+				t.Fatalf("error = %v, want it to contain %q", err, tt.want)
 			}
 		})
 	}

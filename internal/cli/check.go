@@ -43,7 +43,8 @@ var checkCmd = &cobra.Command{
 		if path := ResolveConfigPath(configPath); path != AutoDetectMarker {
 			if meta, isMeta, metaErr := config.LoadMetaConfig(path); isMeta {
 				if metaErr != nil {
-					return errors.New(errors.ErrCodeInvalidConfig, metaErr.Error())
+					return errors.New(errors.ErrCodeInvalidConfig, metaErr.Error()).
+						WithSuggestion(errors.SuggestionOr(metaErr, ""))
 				}
 				return app.CheckMeta(meta)
 			}

@@ -21,7 +21,7 @@ func noProjectError(deps *Dependencies, configPath string) error {
 				return errors.New(
 					errors.ErrCodeInvalidConfig,
 					i18n.T("error.config_invalid", configPath, loadErr.Error()),
-				).WithSuggestion(i18n.T("error.config_invalid_suggestion"))
+				).WithSuggestion(errors.SuggestionOr(loadErr, i18n.T("error.config_invalid_suggestion")))
 			}
 		}
 	}

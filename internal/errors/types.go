@@ -1,6 +1,9 @@
 package errors
 
-import "fmt"
+import (
+	stderrors "errors"
+	"fmt"
+)
 
 // ErrorCode represents a specific error code for better error handling
 type ErrorCode string
@@ -95,6 +98,16 @@ func (e *RaiozError) WithContext(key string, value interface{}) *RaiozError {
 func (e *RaiozError) WithSuggestion(suggestion string) *RaiozError {
 	e.Suggestion = suggestion
 	return e
+}
+
+// SuggestionOr returns the suggestion err already carries, or fallback. Use it
+// when wrapping: the inner error knows the way out better than the wrapper.
+func SuggestionOr(err error, fallback string) string {
+	var inner *RaiozError
+	if stderrors.As(err, &inner) && inner.Suggestion != "" {
+		return inner.Suggestion
+	}
+	return fallback
 }
 
 // WithError wraps an original error

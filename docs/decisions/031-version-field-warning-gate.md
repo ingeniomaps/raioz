@@ -73,6 +73,21 @@ The warnings are advisory in v0.6. Future releases tighten:
 
 Documented in CONFIG_REFERENCE.md.
 
+**Escalation closed 2026-12-31.** The v0.7 step never shipped; both steps
+land together before v1.0. `checkSchemaVersion` refuses any declared version
+other than the current one, in the project and the meta loader, before the
+full parse, so a field whose type changed in a newer schema cannot hide the
+cause. Two departures from the plan above:
+
+- **An absent version is not a mismatch.** It keeps loading as `"1"` with the
+  warning. Refusing it would break working configs that never had another
+  schema to be confused with.
+- **Newer versions error too.** Reading a newer file while ignoring what it
+  does not know is the silent misreading this ADR set out to stop.
+
+The suggestion no longer names `raioz migrate yaml`: that command converts
+`.raioz.json` and never rewrote a `raioz.yaml`.
+
 ## Implementation status
 
 Landed in this commit:

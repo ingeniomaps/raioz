@@ -38,7 +38,7 @@ func (uc *UseCase) resolveWorkspace(opts Options) (string, string, *interfaces.W
 				return "", "", nil, errors.New(
 					errors.ErrCodeInvalidConfig,
 					i18n.T("error.config_invalid", configFile, loadErr.Error()),
-				).WithSuggestion(i18n.T("error.config_invalid_suggestion"))
+				).WithSuggestion(errors.SuggestionOr(loadErr, i18n.T("error.config_invalid_suggestion")))
 			}
 			return "", "", nil, errors.New(
 				errors.ErrCodeInvalidConfig,

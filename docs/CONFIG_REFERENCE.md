@@ -130,23 +130,18 @@ project: my-app
 | Field state | Behavior |
 | ----------- | -------- |
 | `version: "1"` | Loads silently. Recommended. |
-| Field absent | Loads with a soft warning ("consider adding"). Still works. |
-| `version: "2"` (newer) | Loads with a **loud warning**: this binary supports "1", fields introduced in newer schemas are ignored. Update raioz. |
-| `version: "0"` (older) | Loads with a **loud warning**: semantics may have changed since this binary's expected version. Run `raioz migrate yaml`. |
-| `version: "v1"`, `"1.0"`, `"abc"`, `"-1"` | Loads with a malformed-value warning. Treats the config as if `version: "1"` was declared. |
+| Field absent | Loads as `"1"`, with a warning that suggests declaring it. |
+| `version: "2"` or higher | **Error.** The file was written for a newer raioz: update the binary. |
+| Anything else (`"0"`, `"1.0"`, `"v1"`, `"abc"`) | **Error.** It is not a schema version: set `version: "1"`. |
+
+The same rule applies to `kind: meta` files and to sibling projects.
 
 `raioz init` and `raioz migrate yaml` both write `version: "1"` into newly
 generated files.
 
-The warnings are advisory in v0.6 (issue 054 / ADR-031). Future
-releases may upgrade specific cases to hard errors:
-
-- **v0.7** is the target for hard-erroring on past-version configs
-  (forces a `raioz migrate yaml` before load).
-- **v1.0** is the target for hard-erroring on any mismatch.
-
-The escalation lets configs in real-world repos see one minor
-release of warning before they become breaking.
+An unsupported version stops every command that reads the file, `down`
+included, before anything is started or stopped. Up to v0.17 it only warned
+and the file was read as if it said `"1"`.
 
 ### Field evolution policy
 
@@ -164,9 +159,7 @@ fails CI.
 - **Removing or changing semantics** of a field requires a version bump
   AND one minor release of grace where the change emits a deprecation
   warning.
-- A future major release may **require** `version:` and refuse to load
-  configs that don't declare it. The current warning gives the field
-  time to land in real-world configs.
+- A file without `version:` keeps loading as `"1"` for the whole v1 series.
 
 #### Inspecting your config
 
