@@ -274,9 +274,8 @@ func TestValidateBeforeUp_EmptyDeps(t *testing.T) {
 	dir := t.TempDir()
 	ws := &workspace.Workspace{Root: dir}
 	deps := &models.Deps{
-		SchemaVersion: "1.0",
-		Network:       models.NetworkConfig{Name: "test-net"},
-		Project:       models.Project{Name: "test"},
+		Network: models.NetworkConfig{Name: "test-net"},
+		Project: models.Project{Name: "test"},
 		Services: map[string]models.Service{
 			"web": {
 				Source: models.SourceConfig{Kind: "image", Image: "nginx", Tag: "latest"},

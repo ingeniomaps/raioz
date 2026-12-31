@@ -88,7 +88,7 @@ func TestListConflictingPorts_NoConfig(t *testing.T) {
 	}
 
 	uc := NewPortsUseCase(deps)
-	if err := uc.Execute(context.Background(), PortsOptions{Conflicting: true}); err != nil {
-		t.Fatalf("expected nil error when config is missing, got %v", err)
+	if err := uc.Execute(context.Background(), PortsOptions{Conflicting: true}); err == nil {
+		t.Fatal("no config to compare against must be an error, not an empty answer")
 	}
 }

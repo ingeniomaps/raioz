@@ -26,7 +26,7 @@ var EnvTemplateNames = []string{
 // GenerateEnvFromTemplate generates a .env file from a template if found
 // and injects variables from resolved env files (global, project.env, project, service)
 // projectEnvPath is the resolved path from project.env (if project.env is ["."] and .env exists)
-// projectDir is the directory where .raioz.json is located (for resolving "." to project .env)
+// projectDir is the directory where raioz.yaml is located (for resolving "." to project .env)
 func GenerateEnvFromTemplate(
 	ws *workspace.Workspace,
 	deps *models.Deps,

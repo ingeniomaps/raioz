@@ -10,7 +10,7 @@ Raioz is a **meta-orchestrator** CLI (Go) for local microservice development. It
 
 ### Config modes
 - **Primary**: `raioz.yaml` — minimal YAML with services (local) + dependencies (images)
-- **Legacy**: `.raioz.json` — deprecated with migration warning (`raioz migrate yaml`)
+- **Removed**: `.raioz.json` — every command rejects it; only `raioz migrate yaml` reads it
 
 ## Build & Development Commands
 
@@ -35,7 +35,7 @@ go test -v -run TestFunctionName ./internal/package/...
 
 All enforced in CI — each one fails the build:
 
-- **Max 400 lines per file** (excluding tests + `internal/config/schema.go` JSON blob) — `make check-lines`
+- **Max 400 lines per file** (excluding tests) — `make check-lines`
 - **Max 120 characters per line** — `make check-length`
 - **i18n catalogs in sync** — `make check-i18n`
 - **Test coverage >= 75%** — gated in the test job via `make check-coverage-file`, which reuses the
@@ -77,7 +77,7 @@ Clean Architecture: `cmd/` → `internal/cli/` → `internal/app/` → `internal
 - **internal/proxy/**: Caddy management. Generates Caddyfile, mkcert integration for local HTTPS. Routes support ws/sse/grpc.
 - **internal/discovery/**: Service discovery env vars based on cross-runtime network context.
 - **internal/watch/**: fsnotify-based file watcher with debounce. Restarts services on file changes.
-- **internal/config/**: Config loading (YAML + JSON), types, filtering, dependency resolution.
+- **internal/config/**: Config loading (YAML), types, filtering, dependency resolution.
 - **internal/docker/**: Docker operations, network/volume/port management, compose reading.
 - **internal/state/**: State persistence. `LocalState` in `.raioz.state.json` (project dir).
 - **internal/env/**: Environment variable resolution and templating.
@@ -244,7 +244,6 @@ silently every release that adds a command (issue 025).
 
 - **CLI**: spf13/cobra
 - **TUI**: charmbracelet/bubbletea, charmbracelet/lipgloss
-- **JSON Schema**: xeipuuv/gojsonschema
 - **YAML**: gopkg.in/yaml.v3
 - **File watching**: fsnotify/fsnotify
 - **Go version**: 1.26

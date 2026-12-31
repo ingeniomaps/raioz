@@ -152,9 +152,3 @@ func TestStateManagerImpl_BuildServiceStates(t *testing.T) {
 		t.Log("no states built — may be impl-specific")
 	}
 }
-
-func TestStateManagerImpl_FormatIssues(t *testing.T) {
-	m := NewStateManager()
-	formatted := m.FormatIssues(nil)
-	_ = formatted
-}

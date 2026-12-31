@@ -168,15 +168,6 @@ type ConfigChange struct {
 	NewValue string
 }
 
-// AlignmentIssue represents a detected alignment issue.
-type AlignmentIssue struct {
-	Type        string // "branch_drift", "config_change", "port_conflict", "env_change"
-	Severity    string // "info", "warning", "critical"
-	Service     string // Service name (if applicable)
-	Description string // Human-readable description
-	Suggestion  string // Suggested action
-}
-
 // ServicePreference represents a user's preference for handling service conflicts.
 type ServicePreference struct {
 	ServiceName string    `json:"serviceName"`           // Name of the service (e.g., "nginx")
@@ -193,7 +184,7 @@ type ServicePreferences struct {
 }
 
 // WorkspaceProjectPreference stores which project to use when multiple
-// .raioz.json in the same workspace define overlapping services
+// raioz.yaml in the same workspace define overlapping services
 // (e.g. same service name).
 type WorkspaceProjectPreference struct {
 	PreferredProject string `json:"preferredProject"` // project name to use when conflict

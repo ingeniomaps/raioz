@@ -15,8 +15,7 @@ func TestValidateProject(t *testing.T) {
 		{
 			name: "valid project",
 			deps: &models.Deps{
-				SchemaVersion: "1.0",
-				Network:       models.NetworkConfig{Name: "test-network"},
+				Network: models.NetworkConfig{Name: "test-network"},
 				Project: models.Project{
 					Name: "test-project",
 				},
@@ -49,20 +48,18 @@ func TestValidateProject(t *testing.T) {
 		{
 			name: "missing project name",
 			deps: &models.Deps{
-				SchemaVersion: "1.0",
-				Network:       models.NetworkConfig{Name: "test-network"},
-				Project:       models.Project{},
-				Services:      map[string]models.Service{},
-				Infra:         map[string]models.InfraEntry{},
-				Env:           models.EnvConfig{},
+				Network:  models.NetworkConfig{Name: "test-network"},
+				Project:  models.Project{},
+				Services: map[string]models.Service{},
+				Infra:    map[string]models.InfraEntry{},
+				Env:      models.EnvConfig{},
 			},
 			wantErr: true,
 		},
 		{
 			name: "missing service source fields for git",
 			deps: &models.Deps{
-				SchemaVersion: "1.0",
-				Network:       models.NetworkConfig{Name: "test"},
+				Network: models.NetworkConfig{Name: "test"},
 				Project: models.Project{
 					Name: "test",
 				},

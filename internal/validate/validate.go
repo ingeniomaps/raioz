@@ -1,31 +1,18 @@
 package validate
 
 import (
-	"encoding/json"
 	"fmt"
 	"regexp"
-	"strings"
 
-	"raioz/internal/config"
 	"raioz/internal/docker"
 	"raioz/internal/domain/models"
 	"raioz/internal/errors"
 	"raioz/internal/logging"
-
-	"github.com/xeipuuv/gojsonschema"
 )
 
 var profileNameRegex = regexp.MustCompile(`^[a-z0-9-]+$`)
 
 func All(deps *models.Deps) error {
-	// JSON Schema validation — only for legacy .raioz.json.
-	// YAML configs are validated at load time by yaml_loader.go.
-	if deps.SourceFormat != models.SourceFormatYAML {
-		if err := validateSchema(deps); err != nil {
-			return err
-		}
-	}
-
 	// Business logic validation
 	if err := validateProject(deps); err != nil {
 		return err
@@ -74,59 +61,13 @@ func All(deps *models.Deps) error {
 	return nil
 }
 
-func validateSchema(deps *models.Deps) error {
-	// Convert deps to JSON for schema validation
-	data, err := json.Marshal(deps)
-	if err != nil {
-		return errors.New(
-			errors.ErrCodeInvalidConfig,
-			"Failed to marshal configuration to JSON",
-		).WithSuggestion(
-			"Check your .raioz.json file for invalid data structures. " +
-				"Ensure all fields have correct types (strings, numbers, booleans, arrays, objects).",
-		).WithError(err)
-	}
-
-	schemaLoader := gojsonschema.NewStringLoader(config.SchemaJSON)
-	documentLoader := gojsonschema.NewBytesLoader(data)
-
-	result, err := gojsonschema.Validate(schemaLoader, documentLoader)
-	if err != nil {
-		return errors.New(
-			errors.ErrCodeSchemaValidation,
-			"Failed to validate schema",
-		).WithSuggestion(
-			"Schema validation system error. This may indicate a problem with the configuration format. " +
-				"Try validating your JSON file with a JSON validator.",
-		).WithError(err)
-	}
-
-	if !result.Valid() {
-		var validationErrors []string
-		for _, desc := range result.Errors() {
-			validationErrors = append(validationErrors, desc.String())
-		}
-		return errors.New(
-			errors.ErrCodeSchemaValidation,
-			fmt.Sprintf("Configuration validation errors:\n%s", strings.Join(validationErrors, "\n")),
-		).WithSuggestion(
-			"Fix the validation errors shown above. " +
-				"Common issues: missing required fields, incorrect field types, invalid enum values. " +
-				"Refer to the documentation for the correct schema format.",
-		)
-	}
-
-	return nil
-}
-
 func validateProject(deps *models.Deps) error {
 	if deps.Project.Name == "" {
 		return errors.New(
 			errors.ErrCodeMissingField,
 			"Project name is required",
 		).WithSuggestion(
-			"Add a 'name' field to the 'project' section in your .raioz.json file. " +
-				"Example: {\"project\": {\"name\": \"my-project\", ...}}",
+			"Add `project: <name>` to raioz.yaml.",
 		)
 	}
 	networkName := deps.Network.GetName()
@@ -135,8 +76,7 @@ func validateProject(deps *models.Deps) error {
 			errors.ErrCodeMissingField,
 			"Project network is required",
 		).WithSuggestion(
-			"Add a 'network' field to the 'project' section in your .raioz.json file. " +
-				"Example: {\"project\": {\"network\": \"my-network\", ...}}",
+			"Add `network: <name>` to raioz.yaml.",
 		)
 	}
 

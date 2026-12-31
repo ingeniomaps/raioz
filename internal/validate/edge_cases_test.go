@@ -16,44 +16,16 @@ func TestInvalidConfigMissingRequiredFields(t *testing.T) {
 		{
 			name: "missing project name",
 			deps: &models.Deps{
-				SchemaVersion: "1.0",
-				Project:       models.Project{},
-				Services:      map[string]models.Service{},
-				Infra:         map[string]models.InfraEntry{},
-				Env:           models.EnvConfig{},
+				Project:  models.Project{},
+				Services: map[string]models.Service{},
+				Infra:    map[string]models.InfraEntry{},
+				Env:      models.EnvConfig{},
 			},
 			want: true,
 		},
 		{
 			name: "missing network",
 			deps: &models.Deps{
-				SchemaVersion: "1.0",
-				Project: models.Project{
-					Name: "test-project",
-				},
-				Services: map[string]models.Service{},
-				Infra:    map[string]models.InfraEntry{},
-				Env:      models.EnvConfig{},
-			},
-			want: true,
-		},
-		{
-			name: "missing schema version",
-			deps: &models.Deps{
-				Project: models.Project{
-					Name: "test-project",
-				},
-				Services: map[string]models.Service{},
-				Infra:    map[string]models.InfraEntry{},
-				Env:      models.EnvConfig{},
-			},
-			want: true,
-		},
-		{
-			name: "invalid schema version",
-			deps: &models.Deps{
-				SchemaVersion: "2.0", // Invalid, must be 1.0
-				SourceFormat:  models.SourceFormatYAML,
 				Project: models.Project{
 					Name: "test-project",
 				},
@@ -87,7 +59,6 @@ func TestInvalidServiceConfig(t *testing.T) {
 		{
 			name: "git service missing repo",
 			deps: &models.Deps{
-				SchemaVersion: "1.0",
 				Project: models.Project{
 					Name: "test",
 				},
@@ -112,7 +83,6 @@ func TestInvalidServiceConfig(t *testing.T) {
 		{
 			name: "git service missing branch",
 			deps: &models.Deps{
-				SchemaVersion: "1.0",
 				Project: models.Project{
 					Name: "test",
 				},
@@ -137,7 +107,6 @@ func TestInvalidServiceConfig(t *testing.T) {
 		{
 			name: "image service missing image",
 			deps: &models.Deps{
-				SchemaVersion: "1.0",
 				Project: models.Project{
 					Name: "test",
 				},
@@ -161,7 +130,6 @@ func TestInvalidServiceConfig(t *testing.T) {
 		{
 			name: "service missing docker config",
 			deps: &models.Deps{
-				SchemaVersion: "1.0",
 				Project: models.Project{
 					Name: "test",
 				},
@@ -197,7 +165,6 @@ func TestInvalidServiceConfig(t *testing.T) {
 // TestEdgeCaseCircularDependencies tests circular dependency detection
 func TestEdgeCaseCircularDependencies(t *testing.T) {
 	deps := &models.Deps{
-		SchemaVersion: "1.0",
 		Project: models.Project{
 			Name: "test",
 		},
@@ -238,7 +205,6 @@ func TestEdgeCaseCircularDependencies(t *testing.T) {
 // TestEdgeCaseInvalidPortFormat tests invalid port format
 func TestEdgeCaseInvalidPortFormat(t *testing.T) {
 	deps := &models.Deps{
-		SchemaVersion: "1.0",
 		Project: models.Project{
 			Name: "test",
 		},
@@ -269,7 +235,6 @@ func TestEdgeCaseInvalidPortFormat(t *testing.T) {
 // TestEdgeCaseInvalidProjectName tests invalid project name format
 func TestEdgeCaseInvalidProjectName(t *testing.T) {
 	deps := &models.Deps{
-		SchemaVersion: "1.0",
 		Project: models.Project{
 			Name: "Invalid Name!", // Invalid: contains spaces and special chars
 		},
@@ -287,8 +252,7 @@ func TestEdgeCaseInvalidProjectName(t *testing.T) {
 // TestEdgeCaseInvalidNetworkName tests invalid network name format
 func TestEdgeCaseInvalidNetworkName(t *testing.T) {
 	deps := &models.Deps{
-		SchemaVersion: "1.0",
-		Network:       models.NetworkConfig{Name: "Invalid Network!"}, // Invalid: contains spaces
+		Network: models.NetworkConfig{Name: "Invalid Network!"}, // Invalid: contains spaces
 		Project: models.Project{
 			Name: "test-project",
 		},

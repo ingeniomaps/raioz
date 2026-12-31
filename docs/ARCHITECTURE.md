@@ -95,7 +95,7 @@ ADR-017 is the canonical reference for this policy.
 ## Audit log rotation
 
 raioz appends every user-facing event (dep promotion, dev override,
-drift, …) to `audit.log` under `$RAIOZ_HOME` (or its fallback,
+…) to `audit.log` under `$RAIOZ_HOME` (or its fallback,
 `~/.raioz/`). The file is JSONL, one event per line.
 
 `internal/audit/audit.go` rotates at a 10 MiB soft cap: the next
@@ -287,8 +287,7 @@ App layer only sees interfaces. This enables testing with mocks.
 
 `raioz.yaml` (RaiozConfig) is converted to the internal `Deps` struct
 via a bridge layer. This keeps the user-facing config minimal while
-the internal representation stays rich for backward compatibility
-with `.raioz.json`.
+the internal representation stays rich.
 
 ## Architectural invariants
 

@@ -40,15 +40,14 @@ func TestLoadCorruptedRootConfig(t *testing.T) {
 		ws := &workspace.Workspace{Root: tmpDir}
 
 		deps := &models.Deps{
-			SchemaVersion: "1.0",
-			Project:       models.Project{Name: "test"},
-			Network:       models.NetworkConfig{Name: "test", IsObject: false},
-			Services:      map[string]models.Service{},
-			Infra:         map[string]models.InfraEntry{},
-			Env:           models.EnvConfig{},
+			Project:  models.Project{Name: "test"},
+			Network:  models.NetworkConfig{Name: "test", IsObject: false},
+			Services: map[string]models.Service{},
+			Infra:    map[string]models.InfraEntry{},
+			Env:      models.EnvConfig{},
 		}
 
-		rootConfig, err := GenerateFromDeps(deps, []string{}, map[string]string{})
+		rootConfig, err := GenerateFromDeps(deps, []string{})
 		if err != nil {
 			t.Fatalf("GenerateFromDeps failed: %v", err)
 		}

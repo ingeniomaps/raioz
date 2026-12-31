@@ -103,7 +103,7 @@ func EnsureEnvDirs(ws *workspace.Workspace) error {
 
 // WriteGlobalEnvVariables writes global.env as the union of env.files (project-relative) and env.variables.
 // global = env.files content + env.variables; neither replaces the other.
-// projectDir is the directory of the .raioz.json (for resolving env.files like ".env.global").
+// projectDir is the directory of the raioz.yaml (for resolving env.files like ".env.global").
 func WriteGlobalEnvVariables(ws *workspace.Workspace, deps *models.Deps, projectDir string) error {
 	// Skip if nothing to write
 	if !deps.Env.UseGlobal && len(deps.Env.Files) == 0 && len(deps.Env.Variables) == 0 {

@@ -21,15 +21,8 @@ type MockConfigLoader struct {
 	FilterByFeatureFlagsFunc func(
 		deps *models.Deps, profile string, envVars map[string]string,
 	) (*models.Deps, []string)
-	FilterIgnoredServicesFunc     func(deps *models.Deps) (*models.Deps, []string, error)
-	CheckIgnoredDependenciesFunc  func(deps *models.Deps, ignoredServices []string) map[string][]string
-	DetectMissingDependenciesFunc func(
-		deps *models.Deps, pathResolver func(string, models.Service) string,
-	) ([]models.MissingDependency, error)
-	DetectDependencyConflictsFunc func(
-		deps *models.Deps, pathResolver func(string, models.Service) string,
-	) ([]models.DependencyConflict, error)
-	FindServiceConfigFunc func(servicePath string) (*models.Deps, string, error)
+	FilterIgnoredServicesFunc    func(deps *models.Deps) (*models.Deps, []string, error)
+	CheckIgnoredDependenciesFunc func(deps *models.Deps, ignoredServices []string) map[string][]string
 }
 
 func (m *MockConfigLoader) LoadDeps(configPath string) (*models.Deps, []string, error) {
@@ -92,31 +85,6 @@ func (m *MockConfigLoader) CheckIgnoredDependencies(deps *models.Deps, ignoredSe
 	return nil
 }
 
-func (m *MockConfigLoader) DetectMissingDependencies(
-	deps *models.Deps, pathResolver func(string, models.Service) string,
-) ([]models.MissingDependency, error) {
-	if m.DetectMissingDependenciesFunc != nil {
-		return m.DetectMissingDependenciesFunc(deps, pathResolver)
-	}
-	return nil, nil
-}
-
-func (m *MockConfigLoader) DetectDependencyConflicts(
-	deps *models.Deps, pathResolver func(string, models.Service) string,
-) ([]models.DependencyConflict, error) {
-	if m.DetectDependencyConflictsFunc != nil {
-		return m.DetectDependencyConflictsFunc(deps, pathResolver)
-	}
-	return nil, nil
-}
-
-func (m *MockConfigLoader) FindServiceConfig(servicePath string) (*models.Deps, string, error) {
-	if m.FindServiceConfigFunc != nil {
-		return m.FindServiceConfigFunc(servicePath)
-	}
-	return nil, "", nil
-}
-
 // MockValidator is a mock implementation of interfaces.Validator
 type MockValidator struct {
 	ValidateBeforeUpFunc          func(ctx interface{}, deps *models.Deps, ws interface{}) error
@@ -124,7 +92,6 @@ type MockValidator struct {
 	AllFunc                       func(deps *models.Deps) error
 	CheckDockerInstalledFunc      func() error
 	CheckDockerRunningFunc        func() error
-	ValidateSchemaFunc            func(deps *models.Deps) error
 	ValidateProjectFunc           func(deps *models.Deps) error
 	ValidateServicesFunc          func(deps *models.Deps) error
 	ValidateInfraFunc             func(deps *models.Deps) error
@@ -164,13 +131,6 @@ func (m *MockValidator) CheckDockerInstalled() error {
 func (m *MockValidator) CheckDockerRunning() error {
 	if m.CheckDockerRunningFunc != nil {
 		return m.CheckDockerRunningFunc()
-	}
-	return nil
-}
-
-func (m *MockValidator) ValidateSchema(deps *models.Deps) error {
-	if m.ValidateSchemaFunc != nil {
-		return m.ValidateSchemaFunc(deps)
 	}
 	return nil
 }

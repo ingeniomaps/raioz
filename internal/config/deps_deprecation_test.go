@@ -57,24 +57,3 @@ func TestLoadDeps_HardErrorsOnLegacyJSON(t *testing.T) {
 		t.Errorf("suggestion must name the migration command; got %q", re.Suggestion)
 	}
 }
-
-// The migration helper bypasses the gate so `raioz migrate yaml` can
-// still read the legacy file. Without this seam, migration would be
-// blocked by its own hard-error.
-func TestLoadDepsForMigration_ParsesLegacyJSON(t *testing.T) {
-	i18n.Init("en")
-
-	dir := t.TempDir()
-	path := writeMinimalJSON(t, dir, "cfg.json")
-
-	deps, _, err := LoadDepsForMigration(path)
-	if err != nil {
-		t.Fatalf("LoadDepsForMigration must succeed for migration use; got %v", err)
-	}
-	if deps == nil || deps.Project.Name != "p" {
-		t.Fatalf("parse should produce the deps; got %+v", deps)
-	}
-	if deps.SourceFormat != SourceFormatLegacyJSON {
-		t.Errorf("SourceFormat = %q, want %q", deps.SourceFormat, SourceFormatLegacyJSON)
-	}
-}

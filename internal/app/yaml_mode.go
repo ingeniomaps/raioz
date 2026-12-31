@@ -35,8 +35,8 @@ type YAMLProject struct {
 	Warnings []string
 }
 
-// ResolveYAMLProject attempts to load the config and returns a YAMLProject
-// if it's a YAML-mode project (schemaVersion 2.0). Returns nil if not.
+// ResolveYAMLProject loads the config and returns a YAMLProject, or nil when
+// there is none or it does not load.
 func ResolveYAMLProject(deps *Dependencies, configPath string) *YAMLProject {
 	if configPath == "" || configPath == ":auto:" {
 		configPath = findConfigFile()
@@ -47,10 +47,6 @@ func ResolveYAMLProject(deps *Dependencies, configPath string) *YAMLProject {
 
 	cfgDeps, warnings, err := deps.ConfigLoader.LoadDeps(configPath)
 	if err != nil || cfgDeps == nil {
-		return nil
-	}
-
-	if cfgDeps.SourceFormat != models.SourceFormatYAML {
 		return nil
 	}
 

@@ -73,7 +73,6 @@ func TestIsServiceEnabled(t *testing.T) {
 
 func TestFilterByProfileRespectsEnabled(t *testing.T) {
 	deps := &Deps{
-		SchemaVersion: "1.0",
 		Project: Project{
 			Name: "test",
 		},
@@ -106,7 +105,6 @@ func TestFilterByProfileRespectsEnabled(t *testing.T) {
 
 func TestFilterByFeatureFlagsRespectsEnabled(t *testing.T) {
 	deps := &Deps{
-		SchemaVersion: "1.0",
 		Project: Project{
 			Name: "test",
 		},

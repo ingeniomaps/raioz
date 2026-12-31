@@ -85,51 +85,6 @@ func TestLogDevReverted(t *testing.T) {
 	}
 }
 
-func TestLogConflictResolved(t *testing.T) {
-	path := setupAuditHome(t)
-
-	err := LogConflictResolved(context.Background(), "api", "stop", "user chose to stop")
-	if err != nil {
-		t.Fatalf("LogConflictResolved: %v", err)
-	}
-
-	events := readEvents(t, path)
-	if events[0].Type != EventTypeConflictResolved {
-		t.Errorf("wrong type: %s", events[0].Type)
-	}
-}
-
-func TestLogServiceAssisted(t *testing.T) {
-	path := setupAuditHome(t)
-
-	err := LogServiceAssisted(context.Background(), "worker", "auto-detect", "found Dockerfile")
-	if err != nil {
-		t.Fatalf("LogServiceAssisted: %v", err)
-	}
-
-	events := readEvents(t, path)
-	if events[0].Type != EventTypeServiceAssisted {
-		t.Errorf("wrong type: %s", events[0].Type)
-	}
-}
-
-func TestLogDriftDetected(t *testing.T) {
-	path := setupAuditHome(t)
-
-	err := LogDriftDetected(context.Background(), "api", "/path/to/config", []string{"image changed", "port added"})
-	if err != nil {
-		t.Fatalf("LogDriftDetected: %v", err)
-	}
-
-	events := readEvents(t, path)
-	if events[0].Type != EventTypeDriftDetected {
-		t.Errorf("wrong type: %s", events[0].Type)
-	}
-	if events[0].Details["count"] != float64(2) {
-		t.Errorf("expected count=2, got %v", events[0].Details["count"])
-	}
-}
-
 func TestRotation_NoOpUnderCap(t *testing.T) {
 	path := setupAuditHome(t)
 	if err := os.WriteFile(path, []byte("seed-event\n"), 0644); err != nil {

@@ -25,10 +25,6 @@ func TestAutoDetect_BasicProject(t *testing.T) {
 		t.Fatalf("AutoDetect failed: %v", err)
 	}
 
-	if deps.SchemaVersion != "2.0" {
-		t.Errorf("schema = %q, want '2.0'", deps.SchemaVersion)
-	}
-
 	// Should detect both services
 	if len(deps.Services) != 2 {
 		t.Errorf("services = %d, want 2", len(deps.Services))

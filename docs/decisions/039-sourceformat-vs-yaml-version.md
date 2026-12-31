@@ -1,6 +1,8 @@
 # ADR-039: `Deps.SourceFormat` is independent of yaml `version:`
 
-- **Status:** Accepted — implemented 2026-05-15
+- **Status:** Retired 2026-12-31 — with one format left (ADR-038),
+  `SourceFormat` and `SchemaVersion` were both removed from `Deps`. The
+  yaml `version:` field is unaffected (ADR-031).
 - **Date:** 2026-05-15
 - **Drives:** issue 070
 

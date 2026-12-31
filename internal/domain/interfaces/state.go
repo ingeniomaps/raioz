@@ -33,6 +33,4 @@ type StateManager interface {
 	SetWorkspaceProjectPreference(workspaceName string, pref models.WorkspaceProjectPreference) error
 	// BuildServiceStates builds ServiceState list from deps and service info
 	BuildServiceStates(deps *models.Deps, serviceInfos map[string]*models.ServiceInfo) []models.ServiceState
-	// FormatIssues formats alignment issues for display
-	FormatIssues(issues []models.AlignmentIssue) string
 }

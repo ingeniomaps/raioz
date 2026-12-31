@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"time"
 
-	"raioz/internal/audit"
 	"raioz/internal/domain/interfaces"
 	"raioz/internal/domain/models"
 	"raioz/internal/errors"
@@ -14,43 +13,22 @@ import (
 	"raioz/internal/root"
 )
 
-// processState loads state, detects changes, and returns old deps, changes, added services, and assisted services map
-func (uc *UseCase) processState(
-	ctx context.Context,
-	deps *models.Deps,
-	ws *interfaces.Workspace,
-	configPath string,
-) (*models.Deps, []models.ConfigChange, []string, map[string]string, error) {
-	// ADR-011 Phase 2: drift detection between the previous snapshot
-	// and the current raioz.yaml is gone. raioz `up` is convergent and
-	// idempotent, so logging "configuration changes detected" carried
-	// information but not correctness. If users miss the log line,
-	// reintroduce drift via a hashed snapshot in LocalState — see
-	// 031b's notes on LocalState.LastUpConfigHash.
-	_ = ctx
-	_ = ws
-	_ = configPath
-	addedServices := []string{}
-	assistedServicesMap := make(map[string]string)
-	return nil, nil, addedServices, assistedServicesMap, nil
+// processState is a no-op kept for its callers: ADR-011 Phase 2 removed the
+// comparison against the previous snapshot, since `up` is convergent.
+func (uc *UseCase) processState() (*models.Deps, []models.ConfigChange) {
+	return nil, nil
 }
 
-// saveState saves state, generates/updates root config, detects drift, and logs audit events
+// saveState generates or updates the workspace root config.
 func (uc *UseCase) saveState(
 	ctx context.Context,
 	deps *models.Deps,
 	ws *interfaces.Workspace,
-	composePath string,
-	serviceNames []string,
-	addedServices []string,
-	assistedServicesMap map[string]string,
 	appliedOverrides []string,
 ) error {
 	// ADR-011 Phase 1: the legacy whole-Deps snapshot at .state.json is
 	// no longer written. The auto-cleanup at the top of Execute deletes
 	// any stale file left from older binaries.
-	_ = ws
-	_ = deps
 	logging.DebugWithContext(ctx, "Legacy state snapshot intentionally skipped (ADR-011)")
 
 	// Generate or update root config with applied overrides
@@ -62,7 +40,7 @@ func (uc *UseCase) saveState(
 			rootConfig = nil
 		}
 		if rootConfig != nil {
-			if err := root.UpdateFromDeps(rootConfig, deps, appliedOverrides, assistedServicesMap); err != nil {
+			if err := root.UpdateFromDeps(rootConfig, deps, appliedOverrides); err != nil {
 				return errors.New(
 					errors.ErrCodeStateSaveError,
 					i18n.T("error.root_config_update_failed"),
@@ -80,7 +58,7 @@ func (uc *UseCase) saveState(
 			}
 		} else {
 			// Generate new root config
-			rootConfig, err := root.GenerateFromDeps(deps, appliedOverrides, assistedServicesMap)
+			rootConfig, err := root.GenerateFromDeps(deps, appliedOverrides)
 			if err != nil {
 				return errors.New(
 					errors.ErrCodeStateSaveError,
@@ -100,7 +78,7 @@ func (uc *UseCase) saveState(
 		}
 	} else {
 		// Generate new root config
-		rootConfig, err := root.GenerateFromDeps(deps, appliedOverrides, assistedServicesMap)
+		rootConfig, err := root.GenerateFromDeps(deps, appliedOverrides)
 		if err != nil {
 			return errors.New(
 				errors.ErrCodeStateSaveError,
@@ -116,27 +94,6 @@ func (uc *UseCase) saveState(
 			).WithSuggestion(
 				i18n.T("error.state_save_suggestion"),
 			).WithContext("workspace", ws.Root).WithError(err)
-		}
-	}
-
-	// Detect and log drift for assisted services
-	rootConfig, err := root.Load(ws)
-	if err == nil && rootConfig != nil {
-		drifts, err := root.DetectAssistedServiceDrift(rootConfig, ws)
-		if err == nil && len(drifts) > 0 {
-			driftSummary := root.FormatDrifts(drifts)
-			logging.Warn("Configuration drift detected", "drifts_count", len(drifts))
-			logging.Debug("Drifts", "drifts", driftSummary)
-			// Audit-log per drifted service so the timeline survives
-			// past the in-process warning.
-			for _, d := range drifts {
-				summary := make([]string, len(d.Differences))
-				for i, change := range d.Differences {
-					summary[i] = fmt.Sprintf("%s.%s: %q → %q",
-						change.Type, change.Field, change.OldValue, change.NewValue)
-				}
-				_ = audit.LogDriftDetected(ctx, d.ServiceName, d.ServicePath, summary)
-			}
 		}
 	}
 

@@ -2,14 +2,11 @@ package cli
 
 import (
 	"context"
-	"fmt"
 	"os"
 
 	"raioz/internal/app"
 	"raioz/internal/config"
 	"raioz/internal/errors"
-	"raioz/internal/i18n"
-	"raioz/internal/state"
 
 	"github.com/spf13/cobra"
 )
@@ -61,52 +58,11 @@ var checkCmd = &cobra.Command{
 			return err
 		}
 
-		displayCheckResult(result)
+		if result.HasIssues {
+			os.Exit(1)
+		}
 		return nil
 	},
-}
-
-func displayCheckResult(result *app.CheckResult) {
-	// YAML mode: CheckYAML already printed the section header, per-service
-	// runtime, proxy/port errors, and the final "All checks passed" or
-	// "N issue(s) found" summary. The only thing left for the CLI wrapper
-	// to do is propagate the exit code — no extra "valid" banner, no legacy
-	// state-alignment hints.
-	if result.YAMLMode {
-		if result.HasIssues {
-			os.Exit(1)
-		}
-		return
-	}
-
-	// Show validation results
-	if !result.ConfigValid {
-		fmt.Println(i18n.T("check.config_invalid"))
-		for _, e := range result.ValidationErrors {
-			fmt.Printf("  • %s\n", e)
-		}
-		fmt.Println()
-	} else {
-		fmt.Println(i18n.T("check.config_valid"))
-	}
-
-	// Handle no state
-	if result.NoState {
-		fmt.Println(i18n.T("check.no_state_found"))
-		fmt.Println(i18n.T("check.run_up_hint"))
-		if result.HasIssues {
-			os.Exit(1)
-		}
-		return
-	}
-
-	// Show alignment results
-	fmt.Println(i18n.T("check.checking_alignment"))
-	fmt.Println(state.FormatIssues(result.AlignmentIssues))
-
-	if result.HasIssues {
-		os.Exit(1)
-	}
 }
 
 func init() {

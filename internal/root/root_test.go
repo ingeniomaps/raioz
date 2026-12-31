@@ -90,7 +90,6 @@ func TestLoad(t *testing.T) {
 	t.Run("load existing file", func(t *testing.T) {
 		// Create root config
 		root := &RootConfig{
-			SchemaVersion: "1.0",
 			Project: models.Project{
 				Name: "test-project",
 			},
@@ -140,7 +139,6 @@ func TestSave(t *testing.T) {
 
 	t.Run("save root config", func(t *testing.T) {
 		root := &RootConfig{
-			SchemaVersion: "1.0",
 			Project: models.Project{
 				Name: "test-project",
 			},
@@ -172,8 +170,7 @@ func TestSave(t *testing.T) {
 	t.Run("save preserves GeneratedAt", func(t *testing.T) {
 		originalTime := "2024-01-01T00:00:00Z"
 		root := &RootConfig{
-			SchemaVersion: "1.0",
-			GeneratedAt:   originalTime,
+			GeneratedAt: originalTime,
 			Project: models.Project{
 				Name: "test",
 			},
@@ -197,8 +194,7 @@ func TestSave(t *testing.T) {
 
 func TestGenerateFromDeps(t *testing.T) {
 	deps := &models.Deps{
-		SchemaVersion: "1.0",
-		Network:       models.NetworkConfig{Name: "test-network", IsObject: false},
+		Network: models.NetworkConfig{Name: "test-network", IsObject: false},
 		Project: models.Project{
 			Name: "test-project",
 		},
@@ -222,7 +218,7 @@ func TestGenerateFromDeps(t *testing.T) {
 	}
 
 	t.Run("generate without overrides", func(t *testing.T) {
-		root, err := GenerateFromDeps(deps, []string{}, map[string]string{})
+		root, err := GenerateFromDeps(deps, []string{})
 		if err != nil {
 			t.Fatalf("Expected no error, got %v", err)
 		}
@@ -241,7 +237,7 @@ func TestGenerateFromDeps(t *testing.T) {
 	})
 
 	t.Run("generate with overrides", func(t *testing.T) {
-		root, err := GenerateFromDeps(deps, []string{"api"}, map[string]string{})
+		root, err := GenerateFromDeps(deps, []string{"api"})
 		if err != nil {
 			t.Fatalf("Expected no error, got %v", err)
 		}
@@ -249,33 +245,11 @@ func TestGenerateFromDeps(t *testing.T) {
 			t.Errorf("Expected origin %s, got %s", OriginOverride, root.Metadata["api"].Origin)
 		}
 	})
-
-	t.Run("generate with assisted services", func(t *testing.T) {
-		assistedServices := map[string]string{
-			"new-service": "api",
-		}
-		deps.Services["new-service"] = models.Service{
-			Source: models.SourceConfig{
-				Kind: "git",
-				Repo: "git@github.com:org/new-service.git",
-			},
-		}
-
-		root, err := GenerateFromDeps(deps, []string{}, assistedServices)
-		if err != nil {
-			t.Fatalf("Expected no error, got %v", err)
-		}
-		if root.Metadata["new-service"].Origin != OriginRoot {
-			// Note: GenerateFromDeps doesn't handle assisted services, only UpdateFromDeps does
-			// So this will be OriginRoot
-		}
-	})
 }
 
 func TestUpdateFromDeps(t *testing.T) {
 	existingRoot := &RootConfig{
-		SchemaVersion: "1.0",
-		GeneratedAt:   "2024-01-01T00:00:00Z",
+		GeneratedAt: "2024-01-01T00:00:00Z",
 		Project: models.Project{
 			Name: "old-project",
 		},
@@ -298,7 +272,6 @@ func TestUpdateFromDeps(t *testing.T) {
 	}
 
 	newDeps := &models.Deps{
-		SchemaVersion: "1.0",
 		Project: models.Project{
 			Name: "new-project",
 		},
@@ -315,7 +288,7 @@ func TestUpdateFromDeps(t *testing.T) {
 	}
 
 	t.Run("update basic fields", func(t *testing.T) {
-		err := UpdateFromDeps(existingRoot, newDeps, []string{}, map[string]string{})
+		err := UpdateFromDeps(existingRoot, newDeps, []string{})
 		if err != nil {
 			t.Fatalf("Expected no error, got %v", err)
 		}
@@ -351,7 +324,6 @@ func TestUpdateFromDeps(t *testing.T) {
 
 	t.Run("update with override", func(t *testing.T) {
 		root := &RootConfig{
-			SchemaVersion: "1.0",
 			Services: map[string]models.Service{
 				"api": {
 					Source: models.SourceConfig{
@@ -369,8 +341,7 @@ func TestUpdateFromDeps(t *testing.T) {
 		}
 
 		deps := &models.Deps{
-			SchemaVersion: "1.0",
-			Project:       models.Project{Name: "test"},
+			Project: models.Project{Name: "test"},
 			Services: map[string]models.Service{
 				"api": {
 					Source: models.SourceConfig{
@@ -383,7 +354,7 @@ func TestUpdateFromDeps(t *testing.T) {
 			Env:   models.EnvConfig{},
 		}
 
-		err := UpdateFromDeps(root, deps, []string{"api"}, map[string]string{})
+		err := UpdateFromDeps(root, deps, []string{"api"})
 		if err != nil {
 			t.Fatalf("Expected no error, got %v", err)
 		}
@@ -394,124 +365,6 @@ func TestUpdateFromDeps(t *testing.T) {
 			t.Errorf("Expected previous origin %s, got %s", OriginRoot, root.Metadata["api"].PreviousOrigin)
 		}
 	})
-
-	t.Run("update with assisted service", func(t *testing.T) {
-		root := &RootConfig{
-			SchemaVersion: "1.0",
-			Project:       models.Project{Name: "test"},
-			Services:      make(map[string]models.Service),
-			Infra:         make(map[string]models.InfraEntry),
-			Env:           models.EnvConfig{},
-			Metadata:      make(map[string]ServiceMetadata),
-		}
-
-		deps := &models.Deps{
-			SchemaVersion: "1.0",
-			Project:       models.Project{Name: "test"},
-			Services: map[string]models.Service{
-				"new-service": {
-					Source: models.SourceConfig{
-						Kind: "git",
-						Repo: "git@github.com:org/new.git",
-					},
-				},
-			},
-			Infra: make(map[string]models.InfraEntry),
-			Env:   models.EnvConfig{},
-		}
-
-		assistedServices := map[string]string{
-			"new-service": "api",
-		}
-
-		err := UpdateFromDeps(root, deps, []string{}, assistedServices)
-		if err != nil {
-			t.Fatalf("Expected no error, got %v", err)
-		}
-		if root.Metadata["new-service"].Origin != OriginAssisted {
-			t.Errorf("Expected origin %s, got %s", OriginAssisted, root.Metadata["new-service"].Origin)
-		}
-		if root.Metadata["new-service"].AddedBy != "api" {
-			t.Errorf("Expected AddedBy api, got %s", root.Metadata["new-service"].AddedBy)
-		}
-	})
-}
-
-func TestToDeps(t *testing.T) {
-	root := &RootConfig{
-		SchemaVersion: "1.0",
-		Network:       models.NetworkConfig{Name: "test-network", IsObject: false},
-		Project: models.Project{
-			Name: "test-project",
-		},
-		Services: map[string]models.Service{
-			"api": {
-				Source: models.SourceConfig{
-					Kind: "git",
-					Repo: "git@github.com:org/api.git",
-				},
-			},
-		},
-		Infra: map[string]models.InfraEntry{
-			"database": {Inline: &models.Infra{
-				Image: "postgres",
-				Tag:   "15",
-			}},
-		},
-		Env: models.EnvConfig{
-			UseGlobal: true,
-		},
-	}
-
-	deps := root.ToDeps()
-	if deps.SchemaVersion != "1.0" {
-		t.Errorf("Expected schema version 1.0, got %s", deps.SchemaVersion)
-	}
-	if deps.Project.Name != "test-project" {
-		t.Errorf("Expected project name test-project, got %s", deps.Project.Name)
-	}
-	if len(deps.Services) != 1 {
-		t.Errorf("Expected 1 service, got %d", len(deps.Services))
-	}
-	if len(deps.Infra) != 1 {
-		t.Errorf("Expected 1 infra, got %d", len(deps.Infra))
-	}
-}
-
-func TestAddAssistedService(t *testing.T) {
-	root := &RootConfig{
-		SchemaVersion: "1.0",
-		Project:       models.Project{Name: "test"},
-		Services:      make(map[string]models.Service),
-		Infra:         make(map[string]models.InfraEntry),
-		Env:           models.EnvConfig{},
-		Metadata:      make(map[string]ServiceMetadata),
-	}
-
-	svc := models.Service{
-		Source: models.SourceConfig{
-			Kind: "git",
-			Repo: "git@github.com:org/service.git",
-		},
-	}
-
-	root.AddAssistedService("new-service", svc, "api", "required dependency")
-
-	if len(root.Services) != 1 {
-		t.Errorf("Expected 1 service, got %d", len(root.Services))
-	}
-	if root.Metadata["new-service"].Origin != OriginAssisted {
-		t.Errorf("Expected origin %s, got %s", OriginAssisted, root.Metadata["new-service"].Origin)
-	}
-	if root.Metadata["new-service"].AddedBy != "api" {
-		t.Errorf("Expected AddedBy api, got %s", root.Metadata["new-service"].AddedBy)
-	}
-	if root.Metadata["new-service"].Reason != "required dependency" {
-		t.Errorf("Expected reason 'required dependency', got %s", root.Metadata["new-service"].Reason)
-	}
-	if root.LastUpdatedAt == "" {
-		t.Error("Expected LastUpdatedAt to be updated")
-	}
 }
 
 func TestServiceOriginConstants(t *testing.T) {
@@ -522,18 +375,9 @@ func TestServiceOriginConstants(t *testing.T) {
 	if OriginOverride == "" {
 		t.Error("OriginOverride should be defined")
 	}
-	if OriginAssisted == "" {
-		t.Error("OriginAssisted should be defined")
-	}
 
 	// Verify they are different
 	if OriginRoot == OriginOverride {
 		t.Error("OriginRoot and OriginOverride should be different")
-	}
-	if OriginRoot == OriginAssisted {
-		t.Error("OriginRoot and OriginAssisted should be different")
-	}
-	if OriginOverride == OriginAssisted {
-		t.Error("OriginOverride and OriginAssisted should be different")
 	}
 }

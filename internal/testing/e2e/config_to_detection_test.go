@@ -90,9 +90,6 @@ dependencies:
 		t.Fatalf("YAMLToDeps failed: %v", err)
 	}
 
-	if deps.SchemaVersion != "2.0" {
-		t.Errorf("schema version = %q, want '2.0'", deps.SchemaVersion)
-	}
 	if deps.Network.Name != "acme-net" {
 		t.Errorf("network = %q, want 'acme-net'", deps.Network.Name)
 	}
@@ -168,45 +165,5 @@ func TestFullFlow_InitScan(t *testing.T) {
 	}
 	if apiLinks, ok := linkMap["api"]; !ok || len(apiLinks) < 2 {
 		t.Errorf("expected api → [postgres, redis] links, got %v", linkMap["api"])
-	}
-}
-
-// TestFullFlow_BackwardCompat verifies .raioz.json still loads correctly.
-func TestFullFlow_BackwardCompat(t *testing.T) {
-	dir := t.TempDir()
-	jsonContent := `{
-		"schemaVersion": "1.0",
-		"workspace": "legacy",
-		"project": {"name": "old-project"},
-		"services": {
-			"api": {
-				"source": {"kind": "local", "path": "."},
-				"dependsOn": ["db"]
-			}
-		},
-		"infra": {
-			"db": {"image": "postgres", "tag": "15", "ports": ["5432"]}
-		},
-		"env": {"useGlobal": false, "files": []}
-	}`
-	configPath := filepath.Join(dir, ".raioz.json")
-	os.WriteFile(configPath, []byte(jsonContent), 0644)
-
-	// Should load via the migration-only JSON loader (LoadDeps itself
-	// hard-errors since ADR-038 v0.9).
-	deps, _, err := config.LoadDepsForMigration(configPath)
-	if err != nil {
-		t.Fatalf("LoadDepsForMigration failed for .raioz.json: %v", err)
-	}
-	if deps.Project.Name != "old-project" {
-		t.Errorf("project = %q, want 'old-project'", deps.Project.Name)
-	}
-	if deps.Workspace != "legacy" {
-		t.Errorf("workspace = %q, want 'legacy'", deps.Workspace)
-	}
-
-	// IsYAMLConfig should return false
-	if config.IsYAMLConfig(configPath) {
-		t.Error(".raioz.json should not be detected as YAML")
 	}
 }

@@ -26,8 +26,7 @@ func TestEnvShowUseCase_Execute_WithService(t *testing.T) {
 	deps.ConfigLoader = &mocks.MockConfigLoader{
 		LoadDepsFunc: func(configPath string) (*models.Deps, []string, error) {
 			return &models.Deps{
-				Project:       models.Project{Name: "test"},
-				SchemaVersion: "1.0",
+				Project: models.Project{Name: "test"},
 				Services: map[string]models.Service{
 					"api": {
 						Source: models.SourceConfig{Path: "."},
@@ -63,8 +62,7 @@ func TestEnvShowUseCase_Execute_WithDiscovery(t *testing.T) {
 	deps.ConfigLoader = &mocks.MockConfigLoader{
 		LoadDepsFunc: func(configPath string) (*models.Deps, []string, error) {
 			return &models.Deps{
-				Project:      models.Project{Name: "test"},
-				SourceFormat: models.SourceFormatYAML,
+				Project: models.Project{Name: "test"},
 				Services: map[string]models.Service{
 					"api": {
 						Source: models.SourceConfig{Path: "."},

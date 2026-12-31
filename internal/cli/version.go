@@ -7,15 +7,16 @@ import (
 	"runtime/debug"
 	"sync"
 
+	"raioz/internal/config"
+
 	"github.com/spf13/cobra"
 )
 
 // Version information (set at build time with -ldflags)
 var (
-	Version       = "dev"     // Set with -ldflags "-X 'raioz/internal/cli.Version=...'"
-	Commit        = "unknown" // Set with -ldflags "-X 'raioz/internal/cli.Commit=...'"
-	BuildDate     = "unknown" // Set with -ldflags "-X 'raioz/internal/cli.BuildDate=...'"
-	SchemaVersion = "1.0"     // Supported schema version
+	Version   = "dev"     // Set with -ldflags "-X 'raioz/internal/cli.Version=...'"
+	Commit    = "unknown" // Set with -ldflags "-X 'raioz/internal/cli.Commit=...'"
+	BuildDate = "unknown" // Set with -ldflags "-X 'raioz/internal/cli.BuildDate=...'"
 )
 
 func init() {
@@ -91,7 +92,7 @@ var versionCmd = &cobra.Command{
 
 func printVersion(w io.Writer) {
 	fmt.Fprintf(w, "raioz version %s\n", Version)
-	fmt.Fprintf(w, "Schema version: %s\n", SchemaVersion)
+	fmt.Fprintf(w, "Schema version: %s\n", config.CurrentSchemaVersion)
 
 	if Commit != "unknown" && Commit != "" {
 		fmt.Fprintf(w, "Commit: %s\n", Commit)

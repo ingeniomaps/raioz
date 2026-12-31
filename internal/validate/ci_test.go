@@ -9,8 +9,7 @@ import (
 // validDeps returns a minimally valid Deps for CI/validation tests.
 func validDeps() *models.Deps {
 	return &models.Deps{
-		SchemaVersion: "1.0",
-		Network:       models.NetworkConfig{Name: "test-network"},
+		Network: models.NetworkConfig{Name: "test-network"},
 		Project: models.Project{
 			Name: "test-project",
 		},
@@ -31,20 +30,6 @@ func validDeps() *models.Deps {
 		},
 		Infra: map[string]models.InfraEntry{},
 		Env:   models.EnvConfig{Files: []string{}},
-	}
-}
-
-func TestCIWrappers_ValidateSchema(t *testing.T) {
-	// valid deps should pass
-	if err := ValidateSchema(validDeps()); err != nil {
-		t.Errorf("ValidateSchema(valid) unexpected error: %v", err)
-	}
-
-	// invalid: missing SchemaVersion fails
-	bad := validDeps()
-	bad.SchemaVersion = ""
-	if err := ValidateSchema(bad); err == nil {
-		t.Error("ValidateSchema(empty schemaVersion) expected error, got nil")
 	}
 }
 

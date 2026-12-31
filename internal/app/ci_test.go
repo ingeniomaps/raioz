@@ -101,11 +101,9 @@ func TestCIUseCase_Execute_YAMLValidateOnly(t *testing.T) {
 	deps.ConfigLoader = &mocks.MockConfigLoader{
 		LoadDepsFunc: func(configPath string) (*models.Deps, []string, error) {
 			return &models.Deps{
-				Project:       models.Project{Name: "yaml-proj"},
-				Network:       models.NetworkConfig{Name: "net"},
-				SchemaVersion: "2.0",
-				SourceFormat:  models.SourceFormatYAML,
-				Services:      map[string]models.Service{},
+				Project:  models.Project{Name: "yaml-proj"},
+				Network:  models.NetworkConfig{Name: "net"},
+				Services: map[string]models.Service{},
 				Infra: map[string]models.InfraEntry{
 					"redis": {Inline: &models.Infra{Image: "redis:7"}},
 				},
@@ -132,11 +130,9 @@ func TestCIUseCase_Execute_YAMLMissingImage(t *testing.T) {
 	deps.ConfigLoader = &mocks.MockConfigLoader{
 		LoadDepsFunc: func(configPath string) (*models.Deps, []string, error) {
 			return &models.Deps{
-				Project:       models.Project{Name: "yaml-proj"},
-				Network:       models.NetworkConfig{Name: "net"},
-				SchemaVersion: "2.0",
-				SourceFormat:  models.SourceFormatYAML,
-				Services:      map[string]models.Service{},
+				Project:  models.Project{Name: "yaml-proj"},
+				Network:  models.NetworkConfig{Name: "net"},
+				Services: map[string]models.Service{},
 				Infra: map[string]models.InfraEntry{
 					"redis": {Inline: &models.Infra{Image: ""}},
 				},
@@ -165,11 +161,9 @@ func TestCIUseCase_Execute_YAMLDepsWithoutImage(t *testing.T) {
 	deps.ConfigLoader = &mocks.MockConfigLoader{
 		LoadDepsFunc: func(string) (*models.Deps, []string, error) {
 			return &models.Deps{
-				Project:       models.Project{Name: "yaml-proj"},
-				Network:       models.NetworkConfig{Name: "net"},
-				SchemaVersion: "2.0",
-				SourceFormat:  models.SourceFormatYAML,
-				Services:      map[string]models.Service{},
+				Project:  models.Project{Name: "yaml-proj"},
+				Network:  models.NetworkConfig{Name: "net"},
+				Services: map[string]models.Service{},
 				Infra: map[string]models.InfraEntry{
 					"own":     {Inline: &models.Infra{Compose: []string{"./own.yml"}}},
 					"sibling": {Inline: &models.Infra{Project: "../other"}},

@@ -130,6 +130,7 @@ Notably **absent**: `raioz/internal/config`, `raioz/internal/state`,
   later without blocking this refactor.
 - The `LoadDepsForMigration` hook pattern is reusable for any future
   "domain-friendly package needs an optional legacy IO path" situation.
+  The hook itself was removed 2026-12-31 with the legacy reads (ADR-038).
 
 ### Negative
 

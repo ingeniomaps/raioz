@@ -53,7 +53,7 @@ var upCmd = &cobra.Command{
 			ctx = context.Background()
 		}
 
-		// Resolve config path: empty -> .raioz.json; otherwise use given path (any name/ruta)
+		// Resolve config path: empty -> the default candidates; otherwise the given path
 		configPath = ResolveConfigPath(configPath)
 
 		// If the config is a meta-orchestrator, delegate to the

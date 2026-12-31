@@ -9,7 +9,6 @@ import (
 
 	"raioz/internal/audit"
 	"raioz/internal/docker"
-	"raioz/internal/domain/models"
 	"raioz/internal/errors"
 	"raioz/internal/host"
 	"raioz/internal/i18n"
@@ -31,11 +30,7 @@ func (uc *DownUseCase) downOrchestrated(ctx context.Context, opts DownOptions) (
 
 	deps, _, err := uc.deps.ConfigLoader.LoadDeps(configPath)
 	if err != nil || deps == nil {
-		return nil // Cannot load config — fall through to legacy down
-	}
-
-	if deps.SourceFormat != models.SourceFormatYAML {
-		return nil // Not a YAML project — fall through to legacy down
+		return nil // Execute has already reported it
 	}
 
 	// Set naming prefix from workspace

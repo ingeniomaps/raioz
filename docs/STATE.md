@@ -77,7 +77,7 @@ below.
 |------|--------|---------|
 | LocalState | `internal/state/project_state.go::SaveLocalState` | `raioz up` (after dispatch), `raioz dev` (promote/revert), `raioz ignore` |
 | `raioz.root.json` | `internal/root/root.go::Save` | `raioz up` (`upcase.saveState`) — once per up, after services + infra are tracked |
-| `audit.log` | `internal/audit/audit.go::Log` / `LogWithContext` | every event in the OBSERVABILITY.md matrix that's currently emitted (lifecycle up/down/restart, dev promote/revert, sibling deferred, drift, conflict resolved, service assisted) |
+| `audit.log` | `internal/audit/audit.go::Log` / `LogWithContext` | every event in the OBSERVABILITY.md matrix that's currently emitted (lifecycle up/down/restart, dev promote/revert, sibling deferred) |
 | `routes/<project>.json` | `internal/proxy/routes_persist.go::SaveProjectRoutes` | `raioz up`'s `startProxy` after `AddRoute` for every service |
 | `routes/<project>.json`, `routes.json` | `internal/proxy/retarget.go::RetargetRoute` | `raioz restart` and watch rebuilds, only when the restarted service listens somewhere else |
 | `routes.json` | `internal/proxy/caddyfile.go::generateCaddyfile` | with every per-project `Caddyfile` |

@@ -75,8 +75,17 @@ the warning itself so users see when the warning becomes an error.
   follow-up cleanup pass.
 - **v1.0** — `LoadDepsForMigration` is privatised and folded
   into `raioz migrate yaml`'s own command package. No public
-  surface reads `.raioz.json` after that. Unchanged from the
-  original plan.
+  surface reads `.raioz.json` after that. **Implemented
+  2026-12-31**, ahead of the v1.0 release: the parser is
+  `loadLegacyJSON` in `internal/cli/migrate_yaml.go`.
+
+**Diagnostics removed 2026-12-31.** v0.9.1 kept `dependency_assist` and
+`root.drift` reading the `.raioz.json` of cloned services as harmless
+diagnostics. They were not: a service naming a dependency the project
+did not declare made `raioz up` fail without a terminal. Both are gone,
+with the service migration in `workspace.Resolve`, the JSON-schema
+validation and the `SelectFlow` branches. A missing `dependsOn` target
+in `raioz.yaml` is still refused, by `validateDependsOnRefs`.
 
 **Cascade removed 2026-09-06.** `project.commands` was the JSON-only
 way to hang up/down/health commands on the project itself; `pre:` /

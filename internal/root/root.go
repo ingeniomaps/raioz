@@ -17,9 +17,8 @@ const rootFileName = "raioz.root.json"
 type ServiceOrigin string
 
 const (
-	OriginRoot     ServiceOrigin = "root"     // From .raioz.json (original)
+	OriginRoot     ServiceOrigin = "root"     // Declared in raioz.yaml
 	OriginOverride ServiceOrigin = "override" // From override system
-	OriginAssisted ServiceOrigin = "assisted" // Added via dependency assist
 )
 
 // ServiceMetadata contains metadata about a service in the root configuration
@@ -28,12 +27,11 @@ type ServiceMetadata struct {
 	AddedAt        string        `json:"addedAt,omitempty"`        // ISO 8601 timestamp
 	AddedBy        string        `json:"addedBy,omitempty"`        // User or system action
 	PreviousOrigin ServiceOrigin `json:"previousOrigin,omitempty"` // For overrides
-	Reason         string        `json:"reason,omitempty"`         // Reason for override/assist
+	Reason         string        `json:"reason,omitempty"`         // Reason for override
 }
 
 // RootConfig represents the resolved root configuration for a workspace
 type RootConfig struct {
-	SchemaVersion string                       `json:"schemaVersion"`
 	GeneratedAt   string                       `json:"generatedAt"`   // ISO 8601 timestamp
 	LastUpdatedAt string                       `json:"lastUpdatedAt"` // ISO 8601 timestamp
 	Network       models.NetworkConfig         `json:"network"`       // Network configuration (shared by workspace)
@@ -121,16 +119,13 @@ func Delete(ws *workspace.Workspace) error {
 }
 
 // GenerateFromDeps generates a RootConfig from a Deps configuration
-// This is used when creating a new root config from .raioz.json
-// assistedServices is a map of service names to their "addedBy" identifier for dependency assist
+// This is used when creating a new root config from raioz.yaml
 func GenerateFromDeps(
 	deps *models.Deps, appliedOverrides []string,
-	assistedServices map[string]string,
 ) (*RootConfig, error) {
 	now := time.Now().UTC().Format(time.RFC3339)
 
 	root := &RootConfig{
-		SchemaVersion: deps.SchemaVersion,
 		GeneratedAt:   now,
 		LastUpdatedAt: now,
 		Network:       deps.Network,
@@ -164,7 +159,7 @@ func GenerateFromDeps(
 			root.Metadata[name] = ServiceMetadata{
 				Origin:  OriginRoot,
 				AddedAt: now,
-				AddedBy: ".raioz.json",
+				AddedBy: "raioz.yaml",
 			}
 		}
 	}
@@ -174,11 +169,9 @@ func GenerateFromDeps(
 
 // UpdateFromDeps updates an existing RootConfig from a Deps configuration
 // This preserves existing metadata and updates services
-// assistedServices is a map of service names to their "addedBy" identifier for dependency assist
 func UpdateFromDeps(
 	root *RootConfig, deps *models.Deps,
 	appliedOverrides []string,
-	assistedServices map[string]string,
 ) error {
 	now := time.Now().UTC().Format(time.RFC3339)
 
@@ -223,19 +216,11 @@ func UpdateFromDeps(
 					AddedAt: now,
 					AddedBy: "override",
 				}
-			} else if addedBy, isAssisted := assistedServices[name]; isAssisted {
-				// Service was added via dependency assist
-				root.Metadata[name] = ServiceMetadata{
-					Origin:  OriginAssisted,
-					AddedAt: now,
-					AddedBy: addedBy,
-					Reason:  fmt.Sprintf("dependency assist: required by %s", addedBy),
-				}
 			} else {
 				root.Metadata[name] = ServiceMetadata{
 					Origin:  OriginRoot,
 					AddedAt: now,
-					AddedBy: ".raioz.json",
+					AddedBy: "raioz.yaml",
 				}
 			}
 		}
@@ -250,30 +235,4 @@ func UpdateFromDeps(
 	}
 
 	return nil
-}
-
-// ToDeps converts a RootConfig back to a Deps configuration
-// This is used when loading root config as the source of truth
-func (r *RootConfig) ToDeps() *models.Deps {
-	return &models.Deps{
-		SchemaVersion: r.SchemaVersion,
-		Network:       r.Network,
-		Project:       r.Project,
-		Services:      r.Services,
-		Infra:         r.Infra,
-		Env:           r.Env,
-	}
-}
-
-// AddAssistedService adds a service that was added via dependency assist
-func (r *RootConfig) AddAssistedService(name string, svc models.Service, addedBy string, reason string) {
-	now := time.Now().UTC().Format(time.RFC3339)
-	r.Services[name] = svc
-	r.Metadata[name] = ServiceMetadata{
-		Origin:  OriginAssisted,
-		AddedAt: now,
-		AddedBy: addedBy,
-		Reason:  reason,
-	}
-	r.LastUpdatedAt = now
 }

@@ -11,7 +11,6 @@ import (
 	"raioz/internal/logging"
 	"raioz/internal/naming"
 	"raioz/internal/output"
-	"raioz/internal/state"
 )
 
 // stopProxy tears down the Caddy proxy (or just removes this project's
@@ -153,21 +152,5 @@ func cleanProxyDirOnDisk(ctx context.Context, deps *models.Deps) {
 		// The parent held nothing but the proxy dir; os.Remove refuses a
 		// directory that still has anything in it.
 		_ = os.Remove(filepath.Dir(dir))
-	}
-}
-
-// cleanLocalState removes the .raioz.state.json from the project directory.
-func (uc *DownUseCase) cleanLocalState(ctx context.Context, opts DownOptions) {
-	if opts.ConfigPath == "" {
-		return
-	}
-
-	projectDir, err := filepath.Abs(filepath.Dir(opts.ConfigPath))
-	if err != nil {
-		return
-	}
-
-	if err := state.RemoveLocalState(projectDir); err != nil {
-		logging.WarnWithContext(ctx, "Failed to remove local state", "error", err.Error())
 	}
 }

@@ -228,37 +228,6 @@ func TestCheckServicesRunningWithChanges(t *testing.T) {
 	}
 }
 
-// --- processState --------------------------------------------------------------
-//
-// ADR-011 Phase 2 collapsed processState into a no-op. The drift detection it
-// performed against the legacy snapshot is gone; raioz `up` is convergent so
-// the loss is informational. Tests for the old branches (load error, compare
-// error, success-with-changes) are removed; the new contract is "always
-// returns nil oldDeps, nil changes, empty addedServices, empty assisted map".
-
-func TestProcessStateNoOp(t *testing.T) {
-	initI18nUp(t)
-	uc := NewUseCase(&Dependencies{})
-	deps := &models.Deps{}
-	ws := &workspace.Workspace{Root: "/tmp"}
-	oldDeps, changes, added, assisted, err := uc.processState(context.Background(), deps, ws, "cfg.json")
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if oldDeps != nil {
-		t.Error("expected nil oldDeps after ADR-011 Phase 2")
-	}
-	if len(changes) != 0 {
-		t.Errorf("expected zero changes, got %d", len(changes))
-	}
-	if added == nil {
-		t.Error("addedServices should be non-nil (even if empty)")
-	}
-	if assisted == nil {
-		t.Error("assistedServicesMap should be non-nil")
-	}
-}
-
 // --- isLocalProject ------------------------------------------------------------
 
 // --- checkLocalProjectHealth ---------------------------------------------------

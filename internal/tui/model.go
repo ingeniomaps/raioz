@@ -43,9 +43,8 @@ type ServiceRow struct {
 // Config holds everything the TUI needs to start.
 //
 // There is one mode. The dashboard used to branch on YAMLMode and reach
-// containers through a compose file, but no caller ever set ComposePath
-// and AutoDetect reports SourceFormatYAML, so the compose half ran with
-// an empty path and produced nothing. Containers are addressed by
+// containers through a compose file, but no caller ever set ComposePath,
+// so that half produced nothing. Containers are addressed by
 // naming.Container() throughout.
 type Config struct {
 	Project   string

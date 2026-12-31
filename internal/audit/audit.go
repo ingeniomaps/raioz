@@ -27,11 +27,8 @@ const (
 type EventType string
 
 const (
-	EventTypeConflictResolved EventType = "conflict_resolved"
-	EventTypeServiceAssisted  EventType = "service_assisted"
-	EventTypeDriftDetected    EventType = "drift_detected"
-	EventTypeDevPromoted      EventType = "dev_promoted"
-	EventTypeDevReverted      EventType = "dev_reverted"
+	EventTypeDevPromoted EventType = "dev_promoted"
+	EventTypeDevReverted EventType = "dev_reverted"
 
 	// Lifecycle events for up/down/restart. Phase identifies start vs
 	// complete; status distinguishes success from failure on complete.
@@ -188,28 +185,6 @@ func LogDevReverted(ctx context.Context, depName, originalImage string) error {
 	return LogWithContext(ctx, EventTypeDevReverted, details, message)
 }
 
-// LogConflictResolved logs when a conflict is resolved.
-func LogConflictResolved(ctx context.Context, serviceName, resolution, reason string) error {
-	details := map[string]interface{}{
-		"service":    serviceName,
-		"resolution": resolution,
-		"reason":     reason,
-	}
-	message := fmt.Sprintf("Conflict resolved: %s (resolution: %s)", serviceName, resolution)
-	return LogWithContext(ctx, EventTypeConflictResolved, details, message)
-}
-
-// LogServiceAssisted logs when a service is added via dependency assist.
-func LogServiceAssisted(ctx context.Context, serviceName, addedBy, reason string) error {
-	details := map[string]interface{}{
-		"service":  serviceName,
-		"added_by": addedBy,
-		"reason":   reason,
-	}
-	message := fmt.Sprintf("Service assisted: %s (added by: %s)", serviceName, addedBy)
-	return LogWithContext(ctx, EventTypeServiceAssisted, details, message)
-}
-
 // LogSiblingDeferred logs when a sibling raioz project is alive and a
 // mode A/B dep skips its own dispatch in favor of the sibling (ADR-008).
 // Pairs the consumer and sibling identities so audit reconstructs which
@@ -277,19 +252,4 @@ func LogLifecycleComplete(
 		operation, status, project, duration.Milliseconds(),
 	)
 	return LogWithContext(ctx, EventTypeLifecycle, d, msg)
-}
-
-// LogDriftDetected logs when configuration drift is detected in a service.
-func LogDriftDetected(ctx context.Context, serviceName, servicePath string, differences []string) error {
-	details := map[string]interface{}{
-		"service":     serviceName,
-		"config_path": servicePath,
-		"differences": differences,
-		"count":       len(differences),
-	}
-	message := fmt.Sprintf(
-		"Drift detected in service: %s (%d differences)",
-		serviceName, len(differences),
-	)
-	return LogWithContext(ctx, EventTypeDriftDetected, details, message)
 }

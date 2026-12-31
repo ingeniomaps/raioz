@@ -35,12 +35,10 @@ func TestDownUseCase_downOrchestrated_DeletesRootConfig(t *testing.T) {
 	deps.ConfigLoader = &mocks.MockConfigLoader{
 		LoadDepsFunc: func(cp string) (*models.Deps, []string, error) {
 			return &models.Deps{
-				SchemaVersion: "2.0",
-				SourceFormat:  models.SourceFormatYAML,
-				Project:       models.Project{Name: "test"},
-				Network:       models.NetworkConfig{Name: "testnet"},
-				Services:      map[string]models.Service{},
-				Infra:         map[string]models.InfraEntry{},
+				Project:  models.Project{Name: "test"},
+				Network:  models.NetworkConfig{Name: "testnet"},
+				Services: map[string]models.Service{},
+				Infra:    map[string]models.InfraEntry{},
 			}, nil, nil
 		},
 	}
@@ -81,8 +79,7 @@ func TestDownUseCase_downOrchestrated_LegacySchema(t *testing.T) {
 	deps.ConfigLoader = &mocks.MockConfigLoader{
 		LoadDepsFunc: func(configPath string) (*models.Deps, []string, error) {
 			return &models.Deps{
-				SchemaVersion: "1.0",
-				Project:       models.Project{Name: "test"},
+				Project: models.Project{Name: "test"},
 			}, nil, nil
 		},
 	}
@@ -109,10 +106,8 @@ func TestDownUseCase_downOrchestrated_YAMLProject(t *testing.T) {
 	deps.ConfigLoader = &mocks.MockConfigLoader{
 		LoadDepsFunc: func(cp string) (*models.Deps, []string, error) {
 			return &models.Deps{
-				SchemaVersion: "2.0",
-				SourceFormat:  models.SourceFormatYAML,
-				Project:       models.Project{Name: "test"},
-				Network:       models.NetworkConfig{Name: "testnet"},
+				Project: models.Project{Name: "test"},
+				Network: models.NetworkConfig{Name: "testnet"},
 				Services: map[string]models.Service{
 					"api": {
 						Source: models.SourceConfig{Path: tmpDir},
@@ -150,12 +145,10 @@ func TestDownUseCase_downOrchestrated_NetworkNotInUse(t *testing.T) {
 	deps.ConfigLoader = &mocks.MockConfigLoader{
 		LoadDepsFunc: func(cp string) (*models.Deps, []string, error) {
 			return &models.Deps{
-				SchemaVersion: "2.0",
-				SourceFormat:  models.SourceFormatYAML,
-				Project:       models.Project{Name: "test"},
-				Network:       models.NetworkConfig{Name: "testnet"},
-				Services:      map[string]models.Service{},
-				Infra:         map[string]models.InfraEntry{},
+				Project:  models.Project{Name: "test"},
+				Network:  models.NetworkConfig{Name: "testnet"},
+				Services: map[string]models.Service{},
+				Infra:    map[string]models.InfraEntry{},
 			}, nil, nil
 		},
 	}
@@ -188,10 +181,8 @@ func TestDownUseCase_downOrchestrated_ServiceWithStopCommand(t *testing.T) {
 	deps.ConfigLoader = &mocks.MockConfigLoader{
 		LoadDepsFunc: func(cp string) (*models.Deps, []string, error) {
 			return &models.Deps{
-				SchemaVersion: "2.0",
-				SourceFormat:  models.SourceFormatYAML,
-				Project:       models.Project{Name: "test"},
-				Network:       models.NetworkConfig{},
+				Project: models.Project{Name: "test"},
+				Network: models.NetworkConfig{},
 				Services: map[string]models.Service{
 					"api": {
 						Commands: &models.ServiceCommands{

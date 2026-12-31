@@ -12,8 +12,7 @@ func TestServiceHostPort(t *testing.T) {
 	deps.ConfigLoader = &mocks.MockConfigLoader{
 		LoadDepsFunc: func(string) (*models.Deps, []string, error) {
 			return &models.Deps{
-				Project:      models.Project{Name: "p"},
-				SourceFormat: models.SourceFormatYAML,
+				Project: models.Project{Name: "p"},
 				Services: map[string]models.Service{
 					"web": {Source: models.SourceConfig{Kind: "local", Path: ".", Command: "run"}, Port: 4321},
 				},

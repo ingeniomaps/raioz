@@ -12,11 +12,6 @@ func CheckDockerRunning() error {
 	return checkDockerRunning()
 }
 
-// ValidateSchema validates only the schema (exported for CI)
-func ValidateSchema(deps *models.Deps) error {
-	return validateSchema(deps)
-}
-
 // ValidateProject validates only the project (exported for CI)
 func ValidateProject(deps *models.Deps) error {
 	return validateProject(deps)

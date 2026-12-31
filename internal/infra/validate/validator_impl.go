@@ -61,11 +61,6 @@ func (v *ValidatorImpl) CheckDockerRunning() error {
 	return validate.CheckDockerRunning()
 }
 
-// ValidateSchema validates the configuration schema
-func (v *ValidatorImpl) ValidateSchema(deps *models.Deps) error {
-	return validate.ValidateSchema(deps)
-}
-
 // ValidateProject validates the project configuration
 func (v *ValidatorImpl) ValidateProject(deps *models.Deps) error {
 	return validate.ValidateProject(deps)
