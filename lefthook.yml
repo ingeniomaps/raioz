@@ -65,4 +65,4 @@ pre-push:
       run: |
         make check-labels check-configs check-since \
              check-cli-layering check-app-infra-imports \
-             check-dual-flow check-install check-errorlint
+             check-install check-errorlint

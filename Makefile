@@ -1,5 +1,5 @@
 .PHONY: help lint format test test-coverage check-coverage check-coverage-file build install clean
-.PHONY: check-lines check-length check-i18n check-i18n-source check-i18n-unused check-labels check-configs check-since check-cli-layering check-app-infra-imports check-dual-flow check-install check-errorlint check ci
+.PHONY: check-lines check-length check-i18n check-i18n-source check-i18n-unused check-labels check-configs check-since check-cli-layering check-app-infra-imports check-install check-errorlint check ci
 .PHONY: integration-test generate mock security
 
 # Find flags shared by check-lines and check-length
@@ -73,7 +73,7 @@ clean: ## Clean build artifacts
 
 check-lines: ## Check for files exceeding 400 lines
 	@echo "Checking for files exceeding 400 lines..."
-	@files=$$($(FIND_GO) ! -name "schema.go" \
+	@files=$$($(FIND_GO) \
 		-exec sh -c \
 		'lines=$$(wc -l < "$$1"); \
 		if [ "$$lines" -gt 400 ]; then echo "$$1: $$lines lines"; fi' \
@@ -133,10 +133,6 @@ check-app-infra-imports: ## Ratchet down app/cli imports of internal/{docker,pro
 	@echo "Checking app-layer infra imports baseline..."
 	@./scripts/lint-app-infra-imports.sh
 
-check-dual-flow: ## Ratchet down inline SchemaVersion readers (issue 069 / ADR-039)
-	@echo "Checking dual-flow readers baseline..."
-	@./scripts/lint-dual-flow.sh
-
 check-install: ## Smoke-test install.sh::verify_sha256 (issue 081)
 	@echo "Checking install.sh verify_sha256..."
 	@./scripts/test-install.sh
@@ -145,7 +141,7 @@ check-errorlint: ## Ratchet down errorlint violations (issue 083)
 	@echo "Checking errorlint baseline..."
 	@./scripts/lint-errorlint.sh
 
-check: format check-lines check-length check-i18n check-i18n-source check-i18n-unused check-labels check-configs check-since check-cli-layering check-app-infra-imports check-dual-flow check-install check-errorlint lint test ## Run all checks
+check: format check-lines check-length check-i18n check-i18n-source check-i18n-unused check-labels check-configs check-since check-cli-layering check-app-infra-imports check-install check-errorlint lint test ## Run all checks
 
 integration-test: build ## Run E2E integration tests (requires Docker)
 	@echo "Running integration tests..."

@@ -43,7 +43,7 @@ See [docs/CI.md](docs/CI.md) for the full matrix.
 
 | Rule | Limit | Check |
 |------|-------|-------|
-| Max lines per file | 400 (tests + `internal/config/schema.go` exempt) | `make check-lines` |
+| Max lines per file | 400 (tests exempt) | `make check-lines` |
 | Max line length | 120 chars | `make check-length` |
 | Test coverage | >= 75% | `make check-coverage` |
 | i18n catalog sync | all keys present | `make check-i18n` |
