@@ -56,7 +56,9 @@ Typical usage:
 		if proj != nil {
 			cfgDeps = proj.Deps
 		} else {
-			loaded, _, err := deps.ConfigLoader.LoadDeps(":auto:")
+			// A config that does not load must be reported: autodetecting over
+			// it would print hostnames the project does not have.
+			loaded, _, err := deps.ConfigLoader.LoadDeps(ResolveConfigPath(""))
 			if err != nil {
 				return fmt.Errorf("load raioz config: %w", err)
 			}
