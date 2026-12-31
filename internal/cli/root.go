@@ -4,6 +4,7 @@ import (
 	"context"
 	stderrors "errors"
 	"fmt"
+	"io"
 	"os"
 	"os/signal"
 	"strings"
@@ -49,14 +50,19 @@ func Execute() {
 	defer stop()
 
 	if err := rootCmd.ExecuteContext(ctx); err != nil {
-		// Format error with context if it's a RaiozError
-		fmt.Print(errors.FormatError(err))
-		var exit *app.ExitCodeError
-		if stderrors.As(err, &exit) {
-			os.Exit(exit.Code)
-		}
-		os.Exit(1)
+		os.Exit(reportError(os.Stderr, err))
 	}
+}
+
+// reportError prints the final error and returns the exit code. It goes to
+// stderr so a script reading `--json` never gets text on stdout.
+func reportError(w io.Writer, err error) int {
+	_, _ = fmt.Fprint(w, errors.FormatError(err))
+	var exit *app.ExitCodeError
+	if stderrors.As(err, &exit) {
+		return exit.Code
+	}
+	return 1
 }
 
 func init() {

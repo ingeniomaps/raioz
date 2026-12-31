@@ -46,8 +46,9 @@ has a meaning of its own.
 and `ci`. Existing keys keep their name and type; new keys may appear,
 so ignore the ones you do not know.
 
-This covers a run that produces its report. A command that fails before
-that prints a text error instead: check the exit code before parsing.
+Only the report goes to stdout. The final error of a command that fails
+is text on stderr, so check the exit code before parsing: a command that
+fails early leaves stdout empty.
 
 ### What a service sees
 

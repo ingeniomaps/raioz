@@ -121,6 +121,8 @@ status tables) and the bubbletea TUI for `raioz dashboard`.
   progress, success ticks, errors. Render through
   `output.Print*`, never raw `fmt.Println` (which bypasses color +
   formatting + indentation conventions).
+- **The final error** of a command goes to stderr (`cli.reportError`),
+  so `--json` output stays parseable.
 - **Errors** flow through `internal/errors.RaiozError`, which
   already knows how to render itself with suggestion text. Don't
   call `output.PrintError` for an error that's about to be
