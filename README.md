@@ -514,7 +514,7 @@ Delete `raioz.yaml` and your project works exactly the same. Raioz never modifie
 
 ## Requirements
 
-- **OS**: Linux, macOS, or Windows (amd64 / arm64).
+- **OS**: Linux. macOS and Windows binaries are published but experimental — see [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md#platforms).
 - **Docker** (or Podman / nerdctl) with Compose plugin.
 - **Git** — used by `raioz clone` and git-sourced services.
 - **Optional**: mkcert (local HTTPS), cloudflared (tunnels).
@@ -524,6 +524,7 @@ Delete `raioz.yaml` and your project works exactly the same. Raioz never modifie
 - [CHANGELOG.md](CHANGELOG.md) — version history.
 - [ROADMAP.md](ROADMAP.md) — planned work for upcoming releases.
 - [docs/CONFIG_REFERENCE.md](docs/CONFIG_REFERENCE.md) — complete `raioz.yaml` field reference.
+- [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) — what stays stable across versions, and supported platforms.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — internal design overview.
 - [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) — common issues and fixes.
 
